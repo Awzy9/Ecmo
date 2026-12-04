@@ -11,8 +11,11 @@ import { Machine } from './Machine.tsx';
 import { conceptFor } from './concepts.ts';
 import { useView, setView, useSim, SimCtx } from '../sim/context.tsx';
 
-export const CAMERAS: Record<string, { label: string; pos: [number, number, number]; target: [number, number, number] }> = {
-  overview: { label: 'Overview', pos: [0.98, 1.52, 2.20], target: [0.28, 0.84, 0.04] },
+type Coordinates = [number, number, number];
+const OVERVIEW = { pos: [0.98, 1.52, 2.20] as Coordinates, target: [0.28, 0.84, 0.04] as Coordinates };
+export const CAMERAS: Record<string, { label: string; pos: Coordinates; target: Coordinates }> = {
+  overview: { label: 'Overview', ...OVERVIEW },
+  circuit: { label: 'Circuit guide', ...OVERVIEW },
   console: { label: 'Console', pos: [-0.32, 1.40, 0.92], target: [-0.35, 1.31, 0.09] },
   pump: { label: 'Pump head', pos: [0.04, 1.36, 0.57], target: [-0.02, 1.28, 0.1] },
   oxygenator: { label: 'Oxygenator', pos: [0.55, 1.27, 0.68], target: [0.42, 1.18, 0.12] },
@@ -127,25 +130,26 @@ function Rig() {
     const preset = CAMERAS[v.camera] ?? CAMERAS.overview;
     const view = { pos: new THREE.Vector3(...preset.pos), target: new THREE.Vector3(...preset.target) };
     const partId = focusedPart ?? CAMERA_PARTS[v.camera];
-    const subject = v.camera === 'overview' && !v.focus
+    const overview = v.camera === 'overview' || v.camera === 'circuit';
+    const subject = overview && !v.focus
       ? scene.getObjectByName('ecmo-workstation')
       : partId && findPart(scene, partId);
     const bounds = subject ? new THREE.Box3().setFromObject(subject) : new THREE.Box3();
     if (!bounds.isEmpty()) {
-      if (v.explode && (v.camera === 'overview' || partId === 'pump' || partId === 'oxygenator')) {
+      if (v.explode && (overview || partId === 'pump' || partId === 'oxygenator')) {
         // Reserve room for the assembly animation before the moving groups reach their final positions.
         bounds.expandByScalar(0.16);
       }
       if (v.focus) {
         view.target = bounds.getCenter(new THREE.Vector3());
         view.pos = camera.position.clone().sub(controls.target).add(view.target);
-      } else if (v.camera === 'overview') {
+      } else if (overview) {
         const direction = view.pos.sub(view.target);
         view.target = bounds.getCenter(new THREE.Vector3());
         view.pos = direction.add(view.target);
       }
     }
-    const minDistance = v.focus ? 0.3 : v.camera === 'overview' ? 1.8 : view.pos.distanceTo(view.target);
+    const minDistance = v.focus ? 0.3 : overview ? 1.8 : view.pos.distanceTo(view.target);
     goal.current = fitCamera(bounds, view, cam.fov, aspect, cameraInsets(width, height), minDistance);
     if (firstFrame.current) {
       firstFrame.current = false;

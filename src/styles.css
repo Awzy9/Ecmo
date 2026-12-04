@@ -317,3 +317,60 @@ h1 { font-size: clamp(18px, 2vw, 25px); font-weight: 720; margin: 0; letter-spac
   .part-picker select { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.circuit-guide {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 14px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+}
+.circuit-guide-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.circuit-guide-heading strong { font-size: 14px; }
+.circuit-flow { margin-inline-start: auto; flex-shrink: 0; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.circuit-flow b { margin-inline-start: 4px; }
+.circuit-flow.reversed { color: #875510; }
+.circuit-guide-parts { display: grid; list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.circuit-guide-parts button {
+  width: 100%;
+  min-height: 35px;
+  padding: 5px 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--tx);
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(11px, 1vw, 13px);
+  font-weight: 600;
+}
+.circuit-guide-parts button[aria-pressed="true"] { background: #d5efea; color: #14504a; border-color: #4c9a90; }
+.circuit-guide-gases { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 11px; white-space: nowrap; }
+.circuit-guide-gases div { display: flex; align-items: baseline; gap: 4px; }
+.circuit-guide-gases dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.workspace:has(.circuit-guide) { grid-template-rows: minmax(0, 1fr) auto auto; }
+.app.theater .workspace:has(.circuit-guide),
+.app:has(.drawer-half) .workspace:has(.circuit-guide),
+.app:has(.drawer-expanded) .workspace:has(.circuit-guide) { grid-template-rows: minmax(0, 1fr) auto; }
+@media (max-width: 1150px) {
+  .circuit-guide { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 6px 8px; }
+  .circuit-guide-gases { justify-content: space-between; }
+  .circuit-guide-parts button { min-height: 42px; }
+  .circuit-guide-heading .btn { min-height: 30px; }
+}
+@media (max-height: 520px) and (max-width: 1000px) {
+  .app:has(.drawer-half) .circuit-guide, .app:has(.drawer-expanded) .circuit-guide { display: none; }
+  .app:has(.drawer-half) .workspace:has(.circuit-guide), .app:has(.drawer-expanded) .workspace:has(.circuit-guide) { grid-template-rows: minmax(0, 1fr); }
+}

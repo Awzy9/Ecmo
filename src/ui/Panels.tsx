@@ -303,15 +303,15 @@ export function SidePanel({ alarmRequest }: { alarmRequest: number }) {
   const [drawer, setDrawer] = useState<'closed' | 'half' | 'expanded'>('closed');
   const [more, setMore] = useState(false);
   const [showAlarms, setShowAlarms] = useState(false);
-  const { selected } = useView();
+  const { selected, camera } = useView();
   const previous = useRef(selected);
   useEffect(() => {
     if (selected && previous.current !== selected) {
       setTab((current) => current === 'tour' ? current : 'inspect');
-      if (phone) setDrawer((current) => current === 'closed' ? 'half' : current);
+      if (phone && camera !== 'circuit') setDrawer((current) => current === 'closed' ? 'half' : current);
     }
     previous.current = selected;
-  }, [selected, phone]);
+  }, [selected, phone, camera]);
   useEffect(() => {
     if (alarmRequest) {
       setTab('machine');

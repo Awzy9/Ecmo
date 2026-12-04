@@ -70,28 +70,34 @@ function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, 
 }
 
 // ------------------------------------------------------------------ tubing with blood + flow particles
-function Line({ curve, so2Of, mats, radius = TUBE_R, count = 38 }: { curve: THREE.CatmullRomCurve3; so2Of: () => number; mats: Mats; radius?: number; count?: number }) {
+function Line({ curve, so2Of, mats, radius = TUBE_R }: { curve: THREE.CatmullRomCurve3; so2Of: () => number; mats: Mats; radius?: number }) {
   const sim = useSim();
   const tier = useSyncExternalStore(subscribeTier, getTier);
-  const segments = tier === 'efficient' ? 116 : 180;
-  const rings = tier === 'efficient' ? 10 : 16;
+  const efficient = tier === 'efficient';
+  const count = efficient ? 20 : 38;
+  const segments = efficient ? 116 : 180;
+  const rings = efficient ? 10 : 16;
   const geoOuter = useMemo(() => new THREE.TubeGeometry(curve, segments, radius, rings, false), [curve, radius, segments, rings]);
   const geoInner = useMemo(() => new THREE.TubeGeometry(curve, segments, radius * TUBE_ID_RATIO, rings, false), [curve, radius, segments, rings]);
   const inner = useRef<THREE.MeshStandardMaterial>(null!), inst = useRef<THREE.InstancedMesh>(null!), phase = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const particleFrame = useRef<{ mesh: THREE.InstancedMesh | null; phase: number }>({ mesh: null, phase: NaN });
   const dark = useMemo(() => new THREE.Color('#3d0612'), []), bright = useMemo(() => new THREE.Color('#c1121f'), []);
   useFrame((_, dt) => {
     const o = sim.latest, s = clamp(so2Of(), 0, 1);
     inner.current.color.copy(dark).lerp(bright, clamp((s - 0.3) / 0.7, 0, 1));
-    if (!sim.paused) phase.current = (phase.current + o.flowLpm * 0.07 * dt * (sim.speed > 1 ? 1 : 1)) % 1;
+    if (!sim.paused) phase.current = (phase.current + o.flowLpm * 0.07 * dt) % 1;
+    if (particleFrame.current.mesh === inst.current && particleFrame.current.phase === phase.current) return;
     for (let i = 0; i < count; i++) { const u = (((i / count + phase.current) % 1) + 1) % 1; curve.getPointAt(u, dummy.position); dummy.scale.setScalar(1); dummy.updateMatrix(); inst.current.setMatrixAt(i, dummy.matrix); }
     inst.current.instanceMatrix.needsUpdate = true;
+    particleFrame.current.mesh = inst.current;
+    particleFrame.current.phase = phase.current;
   });
   return (
     <group>
       <mesh geometry={geoOuter} material={mats.tubing} />
       <mesh geometry={geoInner}><meshStandardMaterial ref={inner} roughness={0.32} metalness={0} /></mesh>
-      <instancedMesh ref={inst} args={[undefined, undefined, count]}><sphereGeometry args={[radius * 0.5, 10, 8]} /><meshStandardMaterial color="#ffb3b3" emissive="#802020" emissiveIntensity={0.35} roughness={0.3} transparent opacity={0.55} /></instancedMesh>
+      <instancedMesh ref={inst} args={[undefined, undefined, count]}><sphereGeometry args={[radius * 0.5, efficient ? 8 : 10, efficient ? 6 : 8]} /><meshStandardMaterial color="#ffb3b3" emissive="#802020" emissiveIntensity={0.35} roughness={0.3} transparent opacity={0.55} /></instancedMesh>
     </group>
   );
 }
@@ -112,7 +118,7 @@ function Clamp({ id, at, tangent, closed, onToggle, mats }: { id: string; at: TH
   useFrame(() => { handle.current.rotation.y = lerp(handle.current.rotation.y, closed ? 0 : -1.15, 0.2); });
   return (
     <Part id={id} position={at.toArray() as [number, number, number]}>
-      <group quaternion={q} scale={PART_SCALE} onClick={(e) => { e.stopPropagation(); setView({ selected: id }); onToggle(); }}>
+      <group quaternion={q} scale={PART_SCALE} onClick={(e) => { e.stopPropagation(); if (e.delta > 5) return; setView({ selected: id }); onToggle(); }}>
         <Glb file="clamp_body" mats={mats} />
         <group ref={handle} position={[-0.028, 0.0, 0.023]}><Glb file="clamp_handle" mats={mats} /></group>
       </group>

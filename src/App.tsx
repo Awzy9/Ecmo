@@ -5,6 +5,7 @@ import { Scene, SceneBoundary, CAMERAS } from './scene/Scene.tsx';
 import { INFO } from './info/components.ts';
 import { fmt } from './format.ts';
 import { Graphs } from './ui/Graphs.tsx';
+import { CircuitGuide } from './ui/CircuitGuide.tsx';
 import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
 import { getView } from './sim/context.tsx';
@@ -60,7 +61,10 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
     {v.labels && v.selected && INFO[v.selected] && <div className="mobile-part-label tag">{INFO[v.selected].title}</div>}
     <div className="toolbar">
       <label className="select-button"><span>Camera</span><select value={v.camera} aria-label="Camera view"
-        onChange={(e) => setView({ camera: e.target.value, focus: false })}>
+        onChange={(e) => {
+          const camera = e.target.value;
+          setView({ camera, focus: false, ...(camera === 'circuit' ? { selected: null } : {}) });
+        }}>
         {Object.entries(CAMERAS).map(([key, camera]) => <option key={key} value={key}>{camera.label}</option>)}
       </select></label>
       <button className={`btn ${toolsOpen ? 'on' : ''}`} aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>View options</button>
@@ -187,6 +191,7 @@ export function App() {
         </header>
         <main className="workspace">
           <div className="stage"><SceneBoundary><Scene /></SceneBoundary><Toolbar L={L} /><TimeBar sim={sim} /></div>
+          <CircuitGuide />
           <MonitorStrip />
         </main>
         {!phone && !L.collapsed && !L.full && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}

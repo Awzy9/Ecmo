@@ -141,3 +141,9 @@ The overview now fits the assembled GLB bounds into the available viewport, incl
 If WebGL cannot initialize, the viewport presents a labelled still of the equipment. The live measurements, workstation controls, graphs and learning panels remain available independently. The Playwright suite includes a simulated WebGL startup failure so this behavior can be checked in an installed Chrome.
 
 The [offline framing review](docs/screenshots/redesign/camera-framing-blender.jpg) shows the equipment at desktop, tablet and iPhone stage proportions before and after opening the drawer. It uses the camera-fit calculation and the assembled Blender assets. Browser layout and GPU performance still require an interactive review.
+
+### Circuit inspection and efficient rendering
+
+Select **Circuit guide** in the camera menu to follow drainage, the pump, the membrane oxygenator and the return cannula. Each stop focuses its existing 3D component and provides a shortcut back to the full assembly. The guide reads signed flow and both saturations from the model. Component selection keeps the phone drawer closed so the equipment stays visible.
+
+The efficient graphics tier renders 20 flow markers per limb with lower mesh tessellation. Across the three limbs, that is 4,800 particle triangles per pass, compared with 15,960 in the standard tier. Marker position buffers are updated only when the visual phase or mesh changes. The original flow-proportional animation scale and tubing geometry remain in use. The standalone presentation tests verify forward, reverse, stopped and unavailable flow labels. A browser test covers mobile component selection and confirms that it leaves the control settings intact.

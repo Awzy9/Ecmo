@@ -122,3 +122,17 @@ test('E10 continues to show live measurements and accept settings when WebGL is 
   await page.getByRole('button', { name: 'Increase Pump speed' }).click();
   expect((await ctl(page)).rpm).toBe(before + 100);
 });
+
+test('E11 traces the circuit on a phone while keeping the measurement drawer closed', async ({ page }) => {
+  await open(page, 390, 844);
+  const controls = await ctl(page);
+  const guide = page.getByRole('region', { name: 'Blood circuit guide' });
+  await page.getByLabel('Camera view').selectOption('circuit');
+  await expect(guide).toBeVisible();
+  await guide.getByRole('button', { name: 'Oxygenator' }).click();
+  await expect(guide.getByRole('button', { name: 'Oxygenator' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.side')).toHaveClass(/drawer-closed/);
+  await guide.getByRole('button', { name: 'Overview' }).click();
+  await expect(guide.getByRole('button', { name: 'Overview' })).toBeDisabled();
+  expect(await ctl(page)).toEqual(controls);
+});
