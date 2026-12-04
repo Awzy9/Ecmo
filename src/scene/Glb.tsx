@@ -1,8 +1,10 @@
 // Loads a Blender-authored part (public/models/*.glb) and binds its named materials to the shared PBR set.
 // Optional clip plane = cross-section (interior shown through DoubleSide clones).
 import * as THREE from 'three';
-import { useMemo } from 'react';
+import { useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useGLTF } from '@react-three/drei';
+import { useView } from '../sim/context.tsx';
+import { subscribeTier, getTier } from './quality.ts';
 import { MAT_KEY, type Mats } from './materials.tsx';
 
 const BASE = (import.meta as any).env?.BASE_URL ?? '/';
@@ -37,7 +39,9 @@ export function GlbInstances({ file, mats, items }: { file: string; mats: Mats; 
 
 export function Glb({ file, mats, clip, shadow = true, opacity }: { file: string; mats: Mats; clip?: THREE.Plane | null; shadow?: boolean; opacity?: number }) {
   const { scene } = useGLTF(modelUrl(file));
-  const obj = useMemo(() => {
+  const { look } = useView();
+  const tier = useSyncExternalStore(subscribeTier, getTier);
+  const { obj, copies } = useMemo(() => {
     const o = scene.clone(true);
     const cache = new Map<string, THREE.Material>();
     o.traverse((c) => {
@@ -61,8 +65,9 @@ export function Glb({ file, mats, clip, shadow = true, opacity }: { file: string
       }
       m.material = mat; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); m.castShadow = shadow && !(mat as any).transparent && (m.geometry.boundingSphere?.radius ?? 1) >= SMALL_CASTER_R; m.receiveShadow = shadow;
     });
-    return o;
-  }, [scene, mats, clip, opacity, shadow]);
+    return { obj: o, copies: [...cache.values()] };
+  }, [scene, mats, clip, opacity, shadow, look, tier]);
+  useEffect(() => () => copies.forEach((material) => material.dispose()), [copies]);
   return <primitive object={obj} />;
 }
 MODELS.forEach((f) => useGLTF.preload(modelUrl(f)));

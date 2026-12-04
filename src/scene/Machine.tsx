@@ -31,10 +31,14 @@ function Part({ id, position, children, rotation }: { id: string; position?: [nu
   const ref = useRef<THREE.Group>(null!);
   const v = useView();
   useEffect(() => { ref.current.userData.partId = id; }, [id]);
-  useHelper((v.selected === id || v.hovered === id || v.focusCtl === id ? ref : { current: null }) as any, THREE.BoxHelper, v.focusCtl === id ? '#ff9f43' : v.selected === id ? '#4dd0ff' : '#ffd84d');   // orange = keyboard-focused control
+  useHelper((v.selected === id || v.hovered === id || v.focusCtl === id ? ref : { current: null }) as any, THREE.BoxHelper, v.focusCtl === id ? '#ff9f43' : v.selected === id ? '#168777' : '#569590');   // orange = keyboard-focused control
   return (
     <group ref={ref} position={position} rotation={rotation}
-      onClick={(e) => { e.stopPropagation(); setView({ selected: id }); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.delta > 5) return;
+        setView({ selected: id, ...((e.nativeEvent as PointerEvent).pointerType === 'touch' ? { focus: true } : {}) });
+      }}
       onPointerOver={(e) => { e.stopPropagation(); if (getView().hovered !== id) setView({ hovered: id }); document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { if (getView().hovered === id) setView({ hovered: null }); document.body.style.cursor = 'auto'; }}>
       {children}
@@ -45,6 +49,7 @@ function Part({ id, position, children, rotation }: { id: string; position?: [nu
 // ------------------------------------------------------------------ rotary knob (drag to change; wheel/keys for accessibility)
 function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, label }: { id: string; position: [number, number, number]; value: number; min: number; max: number; sens: number; onChange: (v: number) => void; mats: Mats; scale?: number; label?: string }) {
   const controls = useThree((s) => s.controls) as any;
+  const labels = useView().labels;
   const drag = useRef<{ x: number; v: number } | null>(null);
   const spin = useRef<THREE.Group>(null!);
   const ang = lerp(2.35, -2.35, clamp((value - min) / (max - min), 0, 1));
@@ -55,10 +60,11 @@ function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, 
         onPointerDown={(e) => { e.stopPropagation(); (e.target as any).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, v: value }; if (controls) controls.enabled = false; }}
         onPointerMove={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; onChange(clamp(drag.current.v + dx * sens * (e.shiftKey ? 0.2 : 1), min, max)); }}
         onPointerUp={(e) => { drag.current = null; (e.target as any).releasePointerCapture?.(e.pointerId); if (controls) controls.enabled = true; }}
+        onPointerCancel={() => { drag.current = null; if (controls) controls.enabled = true; }}
         onWheel={(e) => { e.stopPropagation(); onChange(clamp(value - Math.sign(e.deltaY) * sens * 30, min, max)); }}>
         <group ref={spin}><Glb file="knob" mats={mats} /></group>
       </group>
-      {label && <Html position={[0, -0.06 * scale, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">{label}</div></Html>}
+      {label && labels && <Html wrapperClass="projected-label" position={[0, -0.06 * scale, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">{label}</div></Html>}
     </Part>
   );
 }
@@ -66,8 +72,11 @@ function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, 
 // ------------------------------------------------------------------ tubing with blood + flow particles
 function Line({ curve, so2Of, mats, radius = TUBE_R, count = 38 }: { curve: THREE.CatmullRomCurve3; so2Of: () => number; mats: Mats; radius?: number; count?: number }) {
   const sim = useSim();
-  const geoOuter = useMemo(() => new THREE.TubeGeometry(curve, 220, radius, 32, false), [curve, radius]);
-  const geoInner = useMemo(() => new THREE.TubeGeometry(curve, 220, radius * TUBE_ID_RATIO, 24, false), [curve, radius]);
+  const tier = useSyncExternalStore(subscribeTier, getTier);
+  const segments = tier === 'efficient' ? 116 : 180;
+  const rings = tier === 'efficient' ? 10 : 16;
+  const geoOuter = useMemo(() => new THREE.TubeGeometry(curve, segments, radius, rings, false), [curve, radius, segments, rings]);
+  const geoInner = useMemo(() => new THREE.TubeGeometry(curve, segments, radius * TUBE_ID_RATIO, rings, false), [curve, radius, segments, rings]);
   const inner = useRef<THREE.MeshStandardMaterial>(null!), inst = useRef<THREE.InstancedMesh>(null!), phase = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const dark = useMemo(() => new THREE.Color('#3d0612'), []), bright = useMemo(() => new THREE.Color('#c1121f'), []);
@@ -141,6 +150,26 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
   const refs = { housing: useRef<THREE.Group>(null!), top: useRef<THREE.Group>(null!), bot: useRef<THREE.Group>(null!), potT: useRef<THREE.Group>(null!), potB: useRef<THREE.Group>(null!), bundle: useRef<THREE.Group>(null!) };
   const clip = cutaway ? cut : null;
   const fibre = useMemo(() => { const m = mats.potting.clone() as THREE.MeshStandardMaterial; m.color.set('#e8d5a8'); m.roughness = 0.55; m.side = THREE.DoubleSide; if (clip) { m.clippingPlanes = [clip]; m.clipShadows = true; } return m; }, [mats, clip]);
+  // A textured sleeve represents the packed bundle at normal viewing distance.
+  const bundleMap = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#cfc3a7';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let x = 0; x < canvas.width; x += 3) {
+      ctx.fillStyle = x % 2 === 0 ? '#e5ddc8' : '#b4aa91';
+      ctx.fillRect(x, 0, 1, canvas.height);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = THREE.RepeatWrapping;
+    map.repeat.x = 2;
+    map.anisotropy = 4;
+    return map;
+  }, []);
+  useEffect(() => () => bundleMap.dispose(), [bundleMap]);
   const nFibres = FIBRES_BY_TIER[useSyncExternalStore(subscribeTier, getTier)];
   const inst = useRef<THREE.InstancedMesh>(null!);   // individual fibres are drawn only in inspection views (cutaway / exploded); the textured oxy_core stands in otherwise (ChatGPT consult: hybrid)
   useEffect(() => { // deterministic fibre layout (not random): concentric rings of parallel hollow fibres between heat-exchanger core and shell
@@ -162,6 +191,10 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
       <group ref={refs.housing}><Glb file="oxy_shell" mats={mats} clip={clip} /></group>
       <group ref={refs.bundle}>
         <instancedMesh ref={inst} args={[undefined, undefined, FIBRES]} material={fibre} frustumCulled={false} visible={cutaway || explode > 0.02}><cylinderGeometry args={[0.00048, 0.00048, 0.178, 6, 1]} /></instancedMesh>
+        <mesh visible={!cutaway && explode <= 0.02}>
+          <cylinderGeometry args={[0.039, 0.039, 0.176, 36, 1, true]} />
+          <meshStandardMaterial map={bundleMap} roughness={0.62} side={THREE.DoubleSide} />
+        </mesh>
         <Glb file="oxy_core" mats={mats} clip={clip} />
       </group>
       <group ref={refs.potT} position={[0, 0.0885, 0]}><Glb file="potting" mats={mats} clip={clip} /></group>
@@ -175,6 +208,7 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
 // ------------------------------------------------------------------ console with touchscreen, knob, alarm tower
 function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
   const sim = useSim();
+  const labels = useView().labels;
   const tex = useMemo(() => { const c = document.createElement('canvas'); c.width = 730; c.height = 500; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, []);
   const lamps = [useRef<THREE.MeshStandardMaterial>(null!), useRef<THREE.MeshStandardMaterial>(null!), useRef<THREE.MeshStandardMaterial>(null!)];
   const t0 = useRef(0), blink = useRef(true), page = useRef<Page>('home');
@@ -205,7 +239,7 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
         <mesh position={[0, 0, 0.0155]} onClick={(e) => {
           e.stopPropagation(); if (!e.uv) return;
           // touch devices: a tap from far away only frames the console (buttons are small at that distance); the next tap presses
-          if (COARSE_POINTER && e.distance > 1.0) { setView({ camera: 'console', selected: 'touchscreen' }); return; }
+          if ((COARSE_POINTER || (e.nativeEvent as PointerEvent).pointerType === 'touch') && e.distance > 1.0) { setView({ camera: 'console', selected: 'touchscreen', focus: false }); return; }
           const act = touchHit(e.uv.x * 730, (1 - e.uv.y) * 500, page.current); if (!act) return;
           if (act.startsWith('page-')) { page.current = act.slice(5) as Page; return; }
           applyTouchAction({ getControls: () => sim.engine.getInputs().controls, setControls: (c) => sim.setControls(c), acknowledge: () => sim.acknowledge() }, act);
@@ -217,7 +251,7 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
       <Part id="ack" position={[0.17, -0.185, 0.15]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.steel}><cylinderGeometry args={[0.03, 0.03, 0.008, 40]} /></mesh>
         <mesh position={[0, 0, 0.012]} rotation={[Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); setView({ selected: 'ack' }); sim.acknowledge(); }}><cylinderGeometry args={[0.022, 0.022, 0.018, 40]} /><meshPhysicalMaterial color="#f0a000" roughness={0.3} clearcoat={0.8} emissive="#a06000" emissiveIntensity={0.25} /></mesh>
-        <Html position={[0, -0.05, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">ALARM ACK</div></Html>
+        {labels && <Html wrapperClass="projected-label" position={[0, -0.05, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">ALARM ACK</div></Html>}
       </Part>
     </group>
   );
@@ -256,14 +290,15 @@ function HeaterCooler({ pos, mats }: { pos: [number, number, number]; mats: Mats
 // ------------------------------------------------------------------ patient interface: fictional venous access model with two cannulae
 function Vessel({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
   const sim = useSim(); const g = useRef<THREE.Group>(null!);
+  const tier = useSyncExternalStore(subscribeTier, getTier);
   useFrame(() => { const p = sim.latest.venousPatency; g.current.scale.x = lerp(g.current.scale.x, lerp(0.28, 1, clamp(p, 0, 1)), 0.25); });
   return (
     <group position={pos}>
       <Part id="vessel">
         <group ref={g}>
-          <mesh><cylinderGeometry args={[0.052, 0.052, 0.5, 48, 1, true]} /><meshPhysicalMaterial color="#6f89c4" transparent opacity={0.35} roughness={0.35} transmission={0.5} thickness={0.01} side={THREE.DoubleSide} /></mesh>
+          <mesh><cylinderGeometry args={[0.052, 0.052, 0.5, 48, 1, true]} /><meshPhysicalMaterial color="#6f89c4" transparent opacity={0.35} roughness={0.35} transmission={tier === 'high' ? 0.5 : 0} thickness={0.01} side={THREE.DoubleSide} /></mesh>
         </group>
-        {useView().labels && <Html position={[0, 0.34, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Recirc. ${o.recirculationEffective == null ? '—' : fmt(100 * o.recirculationEffective, 0)} % · patency ${fmt(o.venousPatency, 2)}`} /></Html>}
+        {useView().labels && <Html wrapperClass="projected-label" position={[0, 0.34, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Recirc. ${o.recirculationEffective == null ? '—' : fmt(100 * o.recirculationEffective, 0)} % · patency ${fmt(o.venousPatency, 2)}`} /></Html>}
         <mesh position={[0, 0.27, 0]} material={mats.rubber}><cylinderGeometry args={[0.06, 0.06, 0.02, 32]} /></mesh>
         <mesh position={[0, -0.27, 0]} material={mats.rubber}><cylinderGeometry args={[0.06, 0.06, 0.02, 32]} /></mesh>
       </Part>
@@ -274,6 +309,7 @@ function Vessel({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
 // ------------------------------------------------------------------ whole machine
 export function Machine() {
   const mats = useMaterials(); const sim = useSim(); const v = useView();
+  const tier = useSyncExternalStore(subscribeTier, getTier);
   const explode = useRef(0), [ex, setEx] = useState(0);
   useFrame(() => { explode.current = lerp(explode.current, getView().explode ? 1 : 0, 0.08); const r = Math.round(explode.current * 100) / 100; if (r !== ex) setEx(r); });
   const gl = useThree((s) => s.gl); useEffect(() => { gl.localClippingEnabled = true; }, [gl]);
@@ -287,14 +323,14 @@ export function Machine() {
   const bar = (p: THREE.Vector3, id: string, lab: (o: typeof sim.latest) => string) => (
     <Part id={id} position={p.toArray() as [number, number, number]}>
       <group position={[0, 0, -0.03]} rotation={[Math.PI / 2, 0, 0]}><Glb file="transducer" mats={mats} /></group>
-      {v.labels && <Html position={[0, 0.055, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live fn={lab} sim={sim} /></Html>}
+      {v.labels && <Html wrapperClass="projected-label" position={[0, 0.055, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live fn={lab} sim={sim} /></Html>}
     </Part>
   );
   const alignY = (t: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), t.clone().normalize());
   const blood = (lines: Array<'pre' | 'post'>) => () => { const o = sim.latest; const s = lines[0] === 'pre' ? o.preOx.so2 : o.postOx.so2; return s ?? 0.7; };
   const root = useRef<THREE.Group>(null!);
   const focusId = v.focus ? v.selected : null;
-  useEffect(() => { applyFocus(root.current, focusId); }, [focusId, v.look, v.cutaway, ex > 0]);
+  useEffect(() => { applyFocus(root.current, focusId); }, [focusId, v.look, v.cutaway, ex > 0, tier]);
   return (
     <group ref={root}>
       <Part id="trolley"><Glb file="trolley" mats={mats} /></Part>
@@ -318,7 +354,7 @@ export function Machine() {
       {bar(p1.p, 'sensor-p1', (o) => `P1 ${fmt(o.sensed.drainagePressure, 0)}`)}
       {bar(p2.p, 'sensor-p2', (o) => `P2 ${fmt(o.sensed.preOxPressure, 0)}`)}
       {bar(p3.p, 'sensor-p3', (o) => `P3 ${fmt(o.sensed.postOxPressure, 0)}`)}
-      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)} scale={PART_SCALE}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
+      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)} scale={PART_SCALE}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html wrapperClass="projected-label" position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
       <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)} scale={PART_SCALE}><Glb file="bubble_detector" mats={mats} /><BubbleLed mats={mats} /></group></Part>
       <Clamp id="clamp-drain" at={dClamp.p} tangent={dClamp.t} closed={ctl.clampDrain} onToggle={() => sim.setControls({ clampDrain: !sim.engine.getInputs().controls.clampDrain })} mats={mats} />
       <Clamp id="clamp-return" at={rClamp.p} tangent={rClamp.t} closed={ctl.clampReturn} onToggle={() => sim.setControls({ clampReturn: !sim.engine.getInputs().controls.clampReturn })} mats={mats} />

@@ -64,6 +64,19 @@ test('E6 phone layout: bottom drawer, no horizontal scroll', async ({ page }) =>
   await open(page, 390, 844);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.side')!).position)).toBe('fixed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('tab', { name: 'Graphs' }).click();
+  await expect(page.getByRole('combobox', { name: 'graph variable' })).toHaveCount(4);
+  await page.getByRole('button', { name: 'Expand', exact: true }).click();
+  await expect(page.locator('.side')).toHaveClass(/drawer-expanded/);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('tab', { name: 'Inspect' }).click();
+  await page.getByLabel('Component', { exact: true }).selectOption('oxygenator');
+  await expect(page.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  const before = (await ctl(page)).rpm;
+  await page.getByRole('button', { name: 'Controls', exact: true }).click();
+  await page.getByRole('button', { name: 'Increase Pump speed' }).click();
+  expect((await ctl(page)).rpm).toBe(before + 100);
 });
 
 test('E7 WebGL context loss shows a notice and recovers', async ({ page }) => {

@@ -125,3 +125,11 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 ## Phone layout pass (from a real iPhone screenshot of the deployed site)
 - Problems seen: 100vh hid the drawer bottom behind Safari's toolbar; the 3D view was a small, cropped strip; a 3D label drew over the drawer; the banner took ~1/5 of the screen; graphs sat behind the drawer.
 - Fixes: `100dvh` and safe-area padding; drawer 42dvh with the stage given the remaining row (not underneath it); stage is its own stacking context so labels cannot cover the drawer; camera keeps the desktop horizontal field of view in portrait (`Rig`, capped at 80°) so the machine is not cropped; compact banner with "More"; Graphs became a drawer tab on phone (the bottom graph strip is not rendered there). E1–E9 pass. Not a substitute for real-device frame-rate/thermal testing.
+
+## Workstation redesign branch
+
+The archived overview and phone screenshots show the original exposed mast, visually separate hardware, dense camera controls and persistent phone drawer. The integrated concept was selected for its single equipment silhouette and open access to the circuit. The Blender review uses the exported chassis, original equipment geometry and application blood-circuit positions. The second pass added the visible fibre surface and reduced lighting intensity. See [workstation render](docs/screenshots/redesign/workstation-blender.jpg). This is an equipment render. The browser supplies the interactive display, sensors, labels and overlays.
+
+The laboratory has a new measurement strip, severity-aware alarm shortcut, compact playback, component picker, equipment control menu, view presets, guided-tour progress and a machine-only viewport. The phone layout starts with the machine visible, groups secondary tools in More and adds expandable drawers and a single selected-component label. Tier changes affect only rendering. The assumption-based chassis size is locked in the existing asset test with the same tolerance.
+
+The production page was opened in Chrome. The browser reported that its WebGL context could not be created. The local Playwright runner could start the application server but found no Chrome executable, so browser screenshots of the redesign, on-device iPhone performance and full interaction playback need a WebGL-enabled browser.

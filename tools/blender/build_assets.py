@@ -259,23 +259,49 @@ def heater():
     for i in range(8): o.append(rbox(f'g{i}', (W - 0.08, 0.004, 0.006), 'steel_dark', (0, D / 2 + 0.001, -0.08 + i * 0.012), 0.001, 1))
     return [join(o, 'heater')]
 def trolley():
-    o = [rbox('deck', (1.55, 0.66, 0.05), 'body', (0.38, 0, 0.3), 0.018, 4), rbox('lower', (1.5, 0.62, 0.035), 'body_dark', (0.38, 0, 0.16), 0.012, 3)]
-    for (x, y) in [(-0.33, -0.27), (-0.33, 0.27), (1.09, -0.27), (1.09, 0.27)]:
-        o.append(cyl(f'post{x}{y}', 0.016, 0.3, 'steel', (x, y, 0.23), segs=28))
-        o.append(rbox(f'fork{x}{y}', (0.05, 0.05, 0.02), 'steel_dark', (x, y, 0.1), 0.004, 2))
-        for sy in (-1, 1): o.append(rbox(f'forka{x}{y}{sy}', (0.006, 0.006 + 0.0, 0.07), 'steel_dark', (x + sy * 0.02, y, 0.065), 0.001, 1))
-        o.append(lathe(f'wheel{x}{y}', [(0.0, -0.014), (0.05, -0.014), (0.052, -0.009), (0.052, 0.009), (0.05, 0.014), (0.0, 0.014)], 'rubber', 40, (x, y, 0.05), (0, math.pi / 2, 0)))
-        o.append(cyl(f'hub{x}{y}', 0.02, 0.032, 'steel', (x, y, 0.05), (0, math.pi / 2, 0), 24))
-    o.append(cyl('mast', 0.028, 1.3, 'steel', (-0.35, 0.23, 0.95), segs=48)); o.append(cyl('mastbase', 0.05, 0.03, 'steel', (-0.35, 0.23, 0.33), segs=48))
-    o.append(cyl('bracket', 0.014, 1.2, 'steel', (0.42, 0.1, 0.9), segs=32)); o.append(cyl('post2', 0.014, 0.5, 'steel', (0.75, 0.28, 0.55), segs=32))
-    o.append(tube('pushbar', [(-0.4, -0.3, 0.45), (-0.4, -0.3, 0.7), (-0.4, 0.3, 0.7), (-0.4, 0.3, 0.45)], 0.014, 'steel'))
+    """Generic workstation shell around the unchanged circuit interface.
+    Coordinates are Blender metres (front = -Y). Open bay faces the viewer.
+    """
+    o = [
+        rbox('lower_spine', (0.61, 0.36, 0.92), 'body', (-0.31, 0.15, 0.69), 0.044),
+        rbox('service_gasket', (0.48, 0.025, 0.48), 'rubber', (-0.31, -0.033, 0.50), 0.023),
+        rbox('service_panel', (0.453, 0.027, 0.448), 'body_dark', (-0.31, -0.049, 0.50), 0.022),
+        rbox('head_collar', (0.58, 0.325, 0.17), 'accent', (-0.32, 0.073, 1.04), 0.028),
+        rbox('circuit_bay_shell', (0.98, 0.23, 0.57), 'body', (0.015, 0.151, 1.11), 0.037),
+        rbox('circuit_bay_liner', (0.566, 0.032, 0.555), 'body_dark', (0.192, 0.024, 1.11), 0.025),
+        rbox('mount_rail', (0.49, 0.037, 0.045), 'steel', (0.225, -0.006, 1.205), 0.009),
+        rbox('pump_mount', (0.155, 0.092, 0.151), 'accent', (-0.02, -0.029, 1.28), 0.017),
+        rbox('membrane_mount', (0.112, 0.134, 0.088), 'accent', (0.42, -0.041, 1.187), 0.014),
+        rbox('membrane_cradle', (0.129, 0.075, 0.031), 'steel_dark', (0.42, -0.067, 1.102), 0.009),
+        rbox('base_beam', (1.42, 0.29, 0.11), 'body', (0.24, 0.036, 0.179), 0.035),
+        rbox('underbody', (1.30, 0.26, 0.035), 'body_dark', (0.24, 0.036, 0.125), 0.012),
+        rbox('thermal_dock_post', (0.115, 0.13, 0.22), 'body_dark', (0.75, 0.083, 0.263), 0.018),
+        rbox('thermal_dock', (0.35, 0.355, 0.033), 'body', (0.75, 0.017, 0.302), 0.014),
+        rbox('access_column', (0.056, 0.058, 0.66), 'steel', (1.07, 0.105, 0.48), 0.012),
+        rbox('access_link', (0.24, 0.11, 0.046), 'body_dark', (0.98, 0.105, 0.164), 0.013),
+    ]
+    for x in (-0.40, 0.87):
+        o.append(rbox('caster_beam', (0.134, 0.60, 0.087), 'body', (x, 0.027, 0.153), 0.024))
+        for y in (-0.224, 0.278):
+            o.append(rbox('caster_fork', (0.086, 0.063, 0.073), 'steel_dark', (x, y, 0.09), 0.011))
+            o.append(cyl('tread', 0.042, 0.036, 'rubber', (x, y, 0.042), (0, math.pi / 2, 0), 24, bevel=0.003))
+            for side in (-1, 1):
+                o.append(cyl('hub', 0.027, 0.006, 'steel', (x + side * 0.018, y, 0.042), (0, math.pi / 2, 0), 20))
+            if y < 0:
+                o.append(rbox('brake', (0.056, 0.053, 0.014), 'body_dark', (x, y - 0.026, 0.091), 0.004))
+    for j in range(7):
+        o.append(rbox('recessed_vent', (0.195, 0.008, 0.006), 'rubber', (-0.32, -0.064, 0.36 + j * 0.015), 0.002, 2))
+    for x, z in ((-0.055, 1.35), (0.03, 1.35), (0.46, 1.222), (0.46, 1.149), (0.24, 0.86), (0.45, 0.86)):
+        o.append(cyl('fastener', 0.007, 0.006, 'steel', (x, -0.088, z), (math.pi / 2, 0, 0), 12))
     return [join(o, 'trolley')]
 
 if __name__ == '__main__':
+    requested = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for fn, f in [(knob, 'knob.glb'), (pump_cover, 'pump_cover.glb'), (impeller, 'impeller.glb'), (pump_base, 'pump_base.glb'), (oxy_shell, 'oxy_shell.glb'),
                   (lambda: oxy_cap(True), 'oxy_cap_top.glb'), (lambda: oxy_cap(False), 'oxy_cap_bottom.glb'), (oxy_core, 'oxy_core.glb'), (potting, 'potting.glb'),
                   (console_body, 'console_body.glb'), (screen_frame, 'screen_frame.glb'), (clamp_body, 'clamp_body.glb'), (clamp_handle, 'clamp_handle.glb'),
                   (transducer, 'transducer.glb'), (flow_probe, 'flow_probe.glb'), (bubble_detector, 'bubble_detector.glb'), (connector, 'connector.glb'),
                   (lambda: cannula('drain'), 'cannula_drain.glb'), (lambda: cannula('return'), 'cannula_return.glb'), (blender_unit, 'blender_unit.glb'),
                   (flowmeter_frame, 'flowmeter_frame.glb'), (heater, 'heater.glb'), (trolley, 'trolley.glb')]:
-        part(f, fn)
+        if not requested or f.removesuffix('.glb') in requested:
+            part(f, fn)

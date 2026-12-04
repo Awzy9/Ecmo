@@ -1,8 +1,8 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Environment, Lightformer, ContactShadows, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei';
+import { OrbitControls, Environment, Lightformer, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
-import { useEffect, useRef, useState } from 'react';
-import { TIERS, initialTier, lowerTier, setCurrentTier } from './quality.ts';
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { TIERS, initialTier, lowerTier, pixelRatio, setCurrentTier } from './quality.ts';
 import { setTransmissionEnabled } from './materials.tsx';
 import { frameGoal } from './focusMode.ts';
 import { Machine } from './Machine.tsx';
@@ -10,13 +10,14 @@ import { conceptFor } from './concepts.ts';
 import { useView, setView, useSim, SimCtx } from '../sim/context.tsx';
 
 export const CAMERAS: Record<string, { label: string; pos: [number, number, number]; target: [number, number, number] }> = {
-  overview: { label: 'Overview', pos: [0.85, 1.4, 2.05], target: [0.38, 0.98, 0] },
-  console: { label: 'Console', pos: [-0.35, 1.4, 0.95], target: [-0.35, 1.3, 0.05] },
-  pump: { label: 'Pump head', pos: [0.0, 1.32, 0.62], target: [-0.02, 1.28, 0.1] },
-  oxygenator: { label: 'Oxygenator', pos: [0.5, 1.22, 0.7], target: [0.42, 1.18, 0.12] },
+  overview: { label: 'Overview', pos: [0.98, 1.52, 2.20], target: [0.28, 0.84, 0.04] },
+  console: { label: 'Console', pos: [-0.32, 1.40, 0.92], target: [-0.35, 1.31, 0.09] },
+  pump: { label: 'Pump head', pos: [0.04, 1.36, 0.57], target: [-0.02, 1.28, 0.1] },
+  oxygenator: { label: 'Oxygenator', pos: [0.55, 1.27, 0.68], target: [0.42, 1.18, 0.12] },
   patient: { label: 'Access / vein', pos: [1.0, 1.0, 1.0], target: [1.07, 0.96, 0] },
   sensors: { label: 'Sensors', pos: [1.0, 1.28, 0.62], target: [0.72, 1.2, 0.1] },
   blender: { label: 'Gas blender', pos: [-0.2, 0.85, 0.75], target: [-0.35, 0.73, 0.04] },
+  heater: { label: 'Heater–cooler', pos: [0.81, 0.55, 0.71], target: [0.75, 0.43, 0.08] },
 };
 
 /** ?stats=1: measured render cost (draw calls, triangles, textures, frame time). Written to window.__renderStats for the QA scripts. */
@@ -37,13 +38,33 @@ const SHOW_STATS = (() => { try { return new URLSearchParams(window.location.sea
 /** Poly Haven CC0 HDRI 'studio_small_08' (1k). ?env=procedural falls back to the Lightformer rig. */
 const USE_HDRI = (() => { try { return new URLSearchParams(window.location.search).get('env') !== 'procedural'; } catch { return true; } })();
 
-/** drei ContactShadows re-renders the whole scene each frame (measured 132 calls / 293k tris). The ground shadow only needs a refresh a few times per second.
- *  drei keeps its frame counter in a per-render local, so every React re-render of this component yields exactly one refresh when frames={1}:
- *  render continuously for the first 3 s (assets loading), then re-render (= refresh once) every 400 ms. */
-function SlowContactShadows() {
-  const [, setTick] = useState(0); const [settling, setSettling] = useState(true);
-  useEffect(() => { const t = window.setTimeout(() => setSettling(false), 3000); const id = window.setInterval(() => setTick((n) => n + 1), 400); return () => { window.clearTimeout(t); window.clearInterval(id); }; }, []);
-  return <ContactShadows position={[0.3, 0.003, 0]} opacity={0.5} scale={5} blur={2.4} far={1.6} frames={settling ? Infinity : 1} />;
+/** The chassis is stationary. Use a small, blended floor contact on the efficient tier. */
+function GroundShadows() {
+  const map = useMemo(() => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    const shadow = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+    shadow.addColorStop(0, 'rgba(14,29,32,.42)');
+    shadow.addColorStop(0.46, 'rgba(14,29,32,.23)');
+    shadow.addColorStop(1, 'rgba(14,29,32,0)');
+    ctx.fillStyle = shadow; ctx.fillRect(0, 0, 64, 64);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.25, 0.002, 0.03]}>
+    <planeGeometry args={[2.1, 0.79]} /><meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
+  </mesh>;
+}
+
+export class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (this.state.failed) return <div className="stage-message">The 3D view could not start. <button className="btn" onClick={() => this.setState({ failed: false })}>Try again</button></div>;
+    return this.props.children;
+  }
 }
 
 /** Mobile browsers drop the WebGL context under memory pressure or when the tab is backgrounded. preventDefault on 'webglcontextlost' lets the browser
@@ -63,11 +84,24 @@ function ContextGuard() {
 function Rig() {
   const v = useView(); const controls = useThree((s) => s.controls) as any; const { camera } = useThree();
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null); const scene = useThree((s) => s.scene);
-  // keep the horizontal field of view of a 1.6:1 desktop window when the view is narrower (portrait phones), so the machine is not cropped
   const size = useThree((st) => st.size);
-  useEffect(() => { const cam = camera as THREE.PerspectiveCamera, a = size.width / Math.max(size.height, 1); const BASE = 38, REF = 1.6; const h = Math.tan(THREE.MathUtils.degToRad(BASE) / 2) * REF; cam.fov = a < REF ? Math.min(THREE.MathUtils.radToDeg(2 * Math.atan(h / a)), 80) : BASE; cam.updateProjectionMatrix(); }, [size.width, size.height, camera]);
-  useEffect(() => { const c = CAMERAS[v.camera]; if (c) goal.current = { pos: new THREE.Vector3(...c.pos), target: new THREE.Vector3(...c.target) }; }, [v.camera]);
-  useEffect(() => { if (v.focus && v.selected && controls) { const g = frameGoal(scene, v.selected, camera as THREE.PerspectiveCamera, controls.target); if (g) goal.current = g; } }, [v.focus, v.selected]);
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const aspect = size.width / Math.max(size.height, 1);
+    const halfHorizontal = Math.tan(THREE.MathUtils.degToRad(42) / 2) * 1.13;
+    cam.fov = Math.max(44, Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(halfHorizontal / aspect))));
+    cam.updateProjectionMatrix();
+  }, [size.width, size.height, camera]);
+  useEffect(() => {
+    if (v.focus) return;
+    const preset = CAMERAS[v.camera];
+    if (preset) goal.current = { pos: new THREE.Vector3(...preset.pos), target: new THREE.Vector3(...preset.target) };
+  }, [v.camera, v.focus]);
+  useEffect(() => {
+    if (!v.focus || !v.selected || !controls) return;
+    const framing = frameGoal(scene, v.selected, camera as THREE.PerspectiveCamera, controls.target);
+    if (framing) goal.current = framing;
+  }, [v.focus, v.selected, controls, camera, scene, size.width, size.height]);
   useFrame(() => {
     if (!goal.current || !controls) return;
     camera.position.lerp(goal.current.pos, 0.08); controls.target.lerp(goal.current.target, 0.08); controls.update();
@@ -80,14 +114,27 @@ export function Scene() {
   const CONCEPT = conceptFor(useView().look);
   const [tier, setTier] = useState(initialTier);
   const T = TIERS[tier];
+  const surface = useRef<HTMLDivElement>(null);
+  const [dpr, setDpr] = useState(1);
+  useEffect(() => {
+    const element = surface.current!;
+    const update = () => setDpr(pixelRatio(element.clientWidth, element.clientHeight, window.devicePixelRatio || 1, tier));
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    update();
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+  }, [tier]);
+  const qualityOverride = new URLSearchParams(window.location.search).get('quality');
+  const allowAdapt = !qualityOverride || !Object.hasOwn(TIERS, qualityOverride);
   useEffect(() => { setCurrentTier(tier); }, [tier]);
   useEffect(() => { const o = new URLSearchParams(window.location.search).get('transmission'); setTransmissionEnabled(o === '1' ? true : o === '0' ? false : T.transmission); }, [T.transmission]);
   const sim = useSim(); // R3F renders in its own React root: context must be re-provided inside the Canvas
   return (
-    <Canvas shadows={T.shadows} dpr={T.dpr} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT.exposure ?? 0.92, preserveDrawingBuffer: true }}
+    <div className="stage-surface" ref={surface}><Suspense fallback={<div className="stage-message">Loading 3D workstation…</div>}><Canvas fallback={<div className="stage-message">3D rendering is unavailable in this browser.</div>} shadows={T.shadows} dpr={dpr} camera={{ position: CAMERAS.overview.pos, fov: 44, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT.exposure ?? 0.92, powerPreference: 'high-performance' }}
       onPointerMissed={() => setView({ selected: null, focus: false })}>
       <SimCtx.Provider value={sim}>
-      <PerformanceMonitor onDecline={() => setTier(lowerTier)} flipflops={2} />
+      {allowAdapt && <PerformanceMonitor onDecline={() => setTier(lowerTier)} flipflops={2} />}
       <color attach="background" args={[CONCEPT.background ?? '#c9d3da']} />
       <fog attach="fog" args={[CONCEPT.background ?? '#c9d3da', CONCEPT.fogNear ?? 7, CONCEPT.fogFar ?? 15]} />
       <hemisphereLight args={CONCEPT ? CONCEPT.hemi : ['#f2f7fb', '#8b96a0', 0.9]} />
@@ -101,19 +148,20 @@ export function Scene() {
         <Lightformer form="rect" intensity={1.2} position={[4, 1.5, 0]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} color="#ffe9cf" />
         <Lightformer form="ring" intensity={1.5} position={[0, 2, -4]} scale={3} />
       </Environment>}
-      {/* training-laboratory room: polished resin floor (planar reflection of the actual machine), pale walls, wainscot band, ceiling light panels */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.3, 0, 0]}><circleGeometry args={[6, 96]} />
-        <MeshReflectorMaterial resolution={T.reflectorRes} blur={[400, 120]} mixBlur={1} mixStrength={T.reflector ? (CONCEPT.floor.mix ?? 0.55) : 0} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color={CONCEPT.floor.color ?? '#9aa6af'} metalness={CONCEPT.floor.metalness ?? 0.15} />
+      {/* Matte equipment-showroom surround with optional soft reflections. */}
+      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0.3, 0, 0]}><circleGeometry args={[6, 64]} />
+        {T.reflector && CONCEPT.floor.mix > 0 ?
+        <MeshReflectorMaterial resolution={T.reflectorRes} blur={[400, 120]} mixBlur={1} mixStrength={T.reflector ? (CONCEPT.floor.mix ?? 0.55) : 0} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color={CONCEPT.floor.color ?? '#9aa6af'} metalness={CONCEPT.floor.metalness ?? 0.15} /> : <meshStandardMaterial color={CONCEPT.floor.color} roughness={0.92} />}
       </mesh>
       <mesh position={[0.3, 2.0, 0]}><cylinderGeometry args={[5.5, 5.5, 4, 64, 1, true]} /><meshStandardMaterial color={CONCEPT.wall ?? '#e4eaee'} roughness={0.85} side={THREE.BackSide} /></mesh>
       {(!CONCEPT || CONCEPT.band) && <mesh position={[0.3, 0.55, 0]}><cylinderGeometry args={[5.45, 5.45, 1.1, 64, 1, true]} /><meshStandardMaterial color={CONCEPT.band ?? '#6f8ea3'} roughness={0.6} side={THREE.BackSide} /></mesh>}
-      {T.shadows && <SlowContactShadows />}
       <Machine />
+      {!T.shadows && <GroundShadows />}
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.25} maxDistance={6} maxPolarAngle={Math.PI * 0.52} target={CAMERAS.overview.target} />
       <Rig />
       <ContextGuard />
       {SHOW_STATS && <Stats />}
       </SimCtx.Provider>
-    </Canvas>
+    </Canvas></Suspense></div>
   );
 }

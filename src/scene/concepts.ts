@@ -8,10 +8,10 @@ export interface Concept {
   mats: Partial<Record<'body' | 'bodyDark' | 'accent' | 'steel' | 'clear' | 'tubing' | 'rubber', { color?: string; roughness?: number; clearcoat?: number; opacity?: number }>>;
 }
 export const CONCEPTS: Record<string, Concept> = {
-  a: { id: 'a', name: 'A · Clinical laboratory', background: '#d5dde3', fogNear: 8, fogFar: 16, exposure: 0.95,
-    hemi: ['#f4f8fb', '#9aa5ae', 0.95], key: ['#fff6ea', 2.2], fill: ['#a9c8ff', 0.6],
-    floor: { color: '#aeb8bf', mix: 0.5, metalness: 0.1 }, wall: '#eef2f5', band: '#8fb0c2',
-    mats: { body: { color: '#eef1f3' }, bodyDark: { color: '#2b3036' }, accent: { color: ACCENT } } },
+  a: { id: 'a', name: 'A · Clinical laboratory', background: '#d4dfdf', fogNear: 8, fogFar: 16, exposure: 0.97,
+    hemi: ['#f3faf8', '#839293', 1.0], key: ['#fff8ed', 2.3], fill: ['#d4eef1', 1.25],
+    floor: { color: '#b9c7c7', mix: 0.18, metalness: 0.07 }, wall: '#dce6e5', band: null,
+    mats: { body: { color: '#e9ece7', roughness: 0.37 }, bodyDark: { color: '#263335' }, steel: { color: '#b4c1c1', roughness: 0.32 }, accent: { color: ACCENT } } },
   b: { id: 'b', name: 'B · Dark studio', background: '#0c1014', fogNear: 4, fogFar: 10, exposure: 1.1,
     hemi: ['#9db4c8', '#0d1013', 0.35], key: ['#ffffff', 2.6], fill: ['#5f9bd6', 1.4],
     floor: { color: '#1a1f25', mix: 0.85, metalness: 0.6 }, wall: '#0f1318', band: null,

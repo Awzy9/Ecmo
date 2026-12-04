@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Graphs } from './Graphs.tsx';
 import { useSim, useSimVersion, useView, setView } from '../sim/context.tsx';
 import { PRESETS } from '../sim/presets.ts';
@@ -25,7 +25,9 @@ function Slider({ label, value, min, max, step, unit, onChange, digits = 1, disa
 }
 const KV = ({ rows }: { rows: [string, string][] }) => <div className="kv">{rows.map(([k, v]) => [<span key={k + 'k'}>{k}</span>, <span key={k + 'v'}>{v}</span>])}</div>;
 
-function MachineTab() {
+function MachineTab({ alarmRequest }: { alarmRequest: number }) {
+  const alarms = useRef<HTMLElement>(null);
+  useEffect(() => { if (alarmRequest) alarms.current?.scrollIntoView({ block: 'start' }); }, [alarmRequest]);
   const sim = useSim(); useSimVersion(); const o = sim.latest, c = sim.engine.getInputs().controls, s = o.sensed;
   const focus = useView().focusCtl; const focusLabel = MACHINE_CONTROLS.find((x) => x.id === focus)?.label;
   const pc = (v: number | null) => (v == null ? '—' : (100 * v).toFixed(0) + ' %');
@@ -33,16 +35,16 @@ function MachineTab() {
     <div className="pane">
       <h3>Controls (read-only)</h3>
       <KV rows={[['Pump speed', fmt(c.rpm, 0, 'rpm')], ['Sweep gas flow', fmt(c.sweepLpm, 1, 'L/min')], ['FdO₂', fmt(100 * c.fdo2, 0, '%')], ['Water temperature', fmt(c.waterTempC, 1, '°C')], ['Drainage clamp', c.clampDrain ? 'closed' : 'open'], ['Return clamp', c.clampReturn ? 'closed' : 'open']]} />
-      <p className="note">Settings are changed on the 3D machine: drag a knob (Shift = fine), use the console touchscreen, or click a clamp. Keyboard: <kbd>[</kbd> <kbd>]</kbd> choose a control ({focusLabel ?? 'none selected'}), <kbd>↑</kbd><kbd>↓</kbd> adjust (Shift = fine), <kbd>Space</kbd> toggles a clamp, <kbd>A</kbd> acknowledges alarms, <kbd>Esc</kbd> clears.</p>
+      <p className="note">Drag a knob (Shift = fine), use the touchscreen, or tap a clamp. The Controls menu beside playback also adjusts the workstation. Keyboard: <kbd>[</kbd> <kbd>]</kbd> choose a control ({focusLabel ?? 'none selected'}), <kbd>↑</kbd><kbd>↓</kbd> adjust (Shift = fine), <kbd>Space</kbd> toggles a clamp, <kbd>A</kbd> acknowledges alarms, <kbd>Esc</kbd> clears.</p>
       <h3>Circuit (sensed values)</h3>
       <KV rows={[['Blood flow', fmt(s.flowLpm, 2, 'L/min')], ['Pump speed (actual)', fmt(o.rpmActual, 0, 'rpm')], ['P1 drainage', fmt(s.drainagePressure, 0, 'mmHg')], ['P2 pre-oxygenator', fmt(s.preOxPressure, 0, 'mmHg')], ['P3 post-oxygenator', fmt(s.postOxPressure, 0, 'mmHg')], ['Oxygenator ΔP', fmt(s.oxygenatorDp, 1, 'mmHg')], ['Pre-ox / post-ox SO₂', `${pc(o.preOx.so2)} / ${pc(o.postOx.so2)}`], ['Post-ox PO₂', fmt(o.postOx.po2, 0, 'mmHg')], ['Membrane O₂ transfer', fmt(o.o2TransferMlMin, 0, 'mL/min')], ['Membrane CO₂ removal', fmt(o.co2RemovalMlMin, 0, 'mL/min')], ['Exhaust gas PCO₂', fmt(o.sweepExhaustPco2, 0, 'mmHg')], ['Recirculation (Fick est.)', fmt(o.recirculationFick, 2)], ['ECMO flow / CO', fmt(o.ecmoFlowOverCO, 2)], ['Vein patency', fmt(o.venousPatency, 2)]]} />
       <h3>Modelled body (fictional)</h3>
       <KV rows={[['PaO₂', fmt(o.arterial.po2, 0, 'mmHg')], ['PaCO₂', fmt(o.arterial.pco2, 1, 'mmHg')], ['Arterial pH', fmt(o.arterial.ph, 3)], ['SaO₂', pc(o.arterial.so2)], ['CaO₂ (O₂ content)', fmt(o.arterial.cO2, 1, 'mL/dL')], ['HCO₃⁻', fmt(o.hco3, 1, 'mmol/L')], ['Mixed venous SO₂', pc(o.venous.so2)], ['Mixed venous PO₂', fmt(o.venous.po2, 0, 'mmHg')], ['Cardiac output', fmt(o.cardiacOutputLpm, 2, 'L/min')], ['MAP', fmt(o.mapMmHg, 0, 'mmHg')], ['CVP', fmt(o.cvpMmHg, 1, 'mmHg')], ['DO₂', fmt(o.do2MlMin, 0, 'mL/min')], ['O₂ extraction', pc(o.o2ExtractionRatio)], ['Lactate', fmt(o.lactate, 1)], ['Body temperature', fmt(o.bodyTempC, 2, '°C')]]} />
       <p className="note">“—” means the quantity is not modelled or cannot be reliably calculated in this state.</p>
-      <h3>Alarms</h3>
+      <section ref={alarms} aria-label="Alarms"><h3>Alarms</h3>
       {o.alarms.filter((a) => a.active).length === 0 && <p className="note">No active alarms.</p>}
       {o.alarms.filter((a) => a.active).map((a) => <div key={a.id} className={`alarm ${a.severity} ${a.acknowledged ? 'ack' : ''}`}><b>{a.severity.toUpperCase()}</b> {a.label}{a.acknowledged ? ' (acknowledged)' : ''}</div>)}
-      <button className="btn" onClick={() => sim.acknowledge()}>Acknowledge alarms</button>
+      <button className="btn" onClick={() => sim.acknowledge()}>Acknowledge alarms</button></section>
       {o.outOfDomain.length > 0 && (<><h3>Model-domain warnings</h3>{o.outOfDomain.map((w) => <div className="warnbox" key={w}>{w}</div>)}</>)}
     </div>
   );
@@ -121,10 +123,17 @@ function FaultTab() {
 
 function InspectTab() {
   const sim = useSim(); useSimVersion(); const v = useView(); const info = v.selected ? INFO[v.selected] : null;
-  if (!info) return <div className="pane"><p className="note">Click any component in the 3D view (pump, oxygenator, knobs, sensors, clamps, tubing, vein model …) to see its function, internals, equations, expected values, limitations and references. Use <b>Exploded</b> and <b>Cutaway</b> to look inside.</p></div>;
+  const picker = <label className="part-picker">Component<select className="sel" value={v.selected ?? ''} onChange={(event) => {
+    const selected = event.target.value || null;
+    setView({ selected, focus: !!selected });
+  }}><option value="">Choose a component</option>
+    {Object.entries(INFO).map(([id, part]) => <option key={id} value={id}>{part.title}</option>)}
+  </select></label>;
+  if (!info) return <div className="pane">{picker}<p className="note">Choose a component here or tap it on the machine to inspect its function, internals and live values.</p></div>;
   const ctl = sim.engine.getInputs().controls;
   return (
     <div className="pane">
+      {picker}
       <h3>{info.title}<span className={`pill ${info.status === 'A' ? 'S' : info.status}`} title={STATUS_TEXT[info.status]}>{info.status === 'V' ? 'validated eq.' : info.status === 'S' ? 'simplified' : info.status === 'E' ? 'experimental' : info.status === 'C' ? 'calibrated' : 'asset'}</span></h3>
       <p>{info.function}</p>
       {info.live(sim.latest, ctl).length > 0 && (<><h3>Live values</h3><KV rows={info.live(sim.latest, ctl)} /></>)}
@@ -163,8 +172,8 @@ function WhatChanges() {
     <div>
       <h3>What changes in the model?</h3>
       <p className="note">Pick a change. The model is run to steady state twice from the current settings (with and without the change) and the engine outputs are compared. Nothing is assumed in advance, so plateaus and exceptions show as they occur. Your machine settings are not touched.</p>
-      <div style={{ display: 'flex', gap: 6 }}>
-        <select value={pid} onChange={(e) => { setPid(e.target.value); setRows(null); }}>{PROBES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+      <div className="probe-controls">
+        <select className="sel" aria-label="Model change" value={pid} onChange={(e) => { setPid(e.target.value); setRows(null); }}>{PROBES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
         <button className="btn" disabled={busy} onClick={run}>{busy ? 'Computing…' : 'Compare'}</button>
       </div>
       {rows && <table className="kvt" style={{ width: '100%', marginTop: 6, fontSize: 12 }}><tbody>
@@ -186,10 +195,10 @@ function OxProfile() {
     <div>
       <h3>Blood gas along the membrane (model slices)</h3>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', maxWidth: 360 }} role="img" aria-label="Blood PO2 and PCO2 from oxygenator inlet to outlet">
-        <path d={line(p.po2, a, b)} fill="none" stroke="#ff9f43" strokeWidth="2" /><path d={line(p.pco2, c, d)} fill="none" stroke="#7fd1ff" strokeWidth="2" strokeDasharray="4 3" />
-        <text x="2" y="12" fontSize="9" fill="#ff9f43">PO₂ {b.toFixed(0)}</text><text x="2" y={H - 20} fontSize="9" fill="#ff9f43">{a.toFixed(0)}</text>
-        <text x={W - 2} y="12" fontSize="9" fill="#7fd1ff" textAnchor="end">PCO₂ {d.toFixed(1)}</text><text x={W - 2} y={H - 20} fontSize="9" fill="#7fd1ff" textAnchor="end">{c.toFixed(1)}</text>
-        <text x="34" y={H - 4} fontSize="9" fill="#9ab">blood inlet</text><text x={W - 34} y={H - 4} fontSize="9" fill="#9ab" textAnchor="end">blood outlet</text>
+        <path d={line(p.po2, a, b)} fill="none" stroke="#ad6323" strokeWidth="2" /><path d={line(p.pco2, c, d)} fill="none" stroke="#187681" strokeWidth="2" strokeDasharray="4 3" />
+        <text x="2" y="12" fontSize="9" fill="#96520d">PO₂ {b.toFixed(0)}</text><text x="2" y={H - 20} fontSize="9" fill="#96520d">{a.toFixed(0)}</text>
+        <text x={W - 2} y="12" fontSize="9" fill="#146d79" textAnchor="end">PCO₂ {d.toFixed(1)}</text><text x={W - 2} y={H - 20} fontSize="9" fill="#146d79" textAnchor="end">{c.toFixed(1)}</text>
+        <text x="34" y={H - 4} fontSize="9" fill="#50646a">blood inlet</text><text x={W - 34} y={H - 4} fontSize="9" fill="#50646a" textAnchor="end">blood outlet</text>
       </svg>
       <p className="note">Solid: PO₂, dashed: PCO₂ (mmHg, each on its own scale, min–max shown at the sides). From the engine’s {p.po2.length - 1}-slice crossflow membrane model (calibrated parameters); it describes the model, not real fibre geometry. PCO₂ can rise at first because oxygenating haemoglobin releases CO₂ (Haldane effect) before gas removal lowers it.</p>
     </div>
@@ -204,14 +213,14 @@ function Schematic() {
     <div>
       <h3>Linked cause–effect map</h3>
       <svg viewBox={`0 0 ${W} 232`} style={{ width: '100%', maxWidth: 380 }} role="img" aria-label="Which model quantities feed which">
-        {['Settings', 'Circuit', 'Membrane', 'Blood / body'].map((t, i) => <text key={t} x={i * (bw + gx) + bw / 2} y="8" fontSize="8" fill="#9ab" textAnchor="middle">{t}</text>)}
+        {['Settings', 'Circuit', 'Membrane', 'Blood / body'].map((t, i) => <text key={t} x={i * (bw + gx) + bw / 2} y="8" fontSize="8" fill="#50646a" textAnchor="middle">{t}</text>)}
         {EDGES.map((e) => { const a = at(e.from), b = at(e.to); return <line key={e.from + e.to} x1={a.x + bw} y1={a.y + bh / 2} x2={b.x} y2={b.y + bh / 2} stroke="#5d7a8c" strokeWidth="1"><title>{e.eq}</title></line>; })}
         {NODES.map((n) => { const p = pos(n); return (
           <g key={n.id} transform={`translate(${p.x},${p.y})`}><title>{`${n.label} — model status ${n.status}`}</title>
-            <rect width={bw} height={bh} rx="4" fill="#12202b" stroke="#35566b" />
-            <text x={bw / 2} y="14" fontSize="7.5" fill="#cfe" textAnchor="middle">{n.label}</text>
-            <text x={bw / 2} y="29" fontSize="10" fontWeight="bold" fill="#fff" textAnchor="middle">{fmt(n.get(o, c), n.digits, n.unit)}</text>
-            <text x={bw - 4} y="37" fontSize="7" fill="#ff9f43" textAnchor="end">{n.status}</text>
+            <rect width={bw} height={bh} rx="4" fill="#eff5f3" stroke="#9bbdb5" />
+            <text x={bw / 2} y="14" fontSize="7.5" fill="#285653" textAnchor="middle">{n.label}</text>
+            <text x={bw / 2} y="29" fontSize="10" fontWeight="bold" fill="#203533" textAnchor="middle">{fmt(n.get(o, c), n.digits, n.unit)}</text>
+            <text x={bw - 4} y="37" fontSize="7" fill="#96520d" textAnchor="end">{n.status}</text>
           </g>); })}
       </svg>
       <p className="note">Values are live engine outputs. A line means one quantity enters the calculation of the other (hover for the equation); it says nothing about the size or direction of a change. Use “What changes” for the measured response. Status: S simplified, C contains calibrated parameters.</p>
@@ -232,10 +241,10 @@ function AccessSchematic() {
     <div>
       <h3>Right-atrium recirculation schematic (experimental)</h3>
       <svg viewBox="0 0 300 132" style={{ width: '100%', maxWidth: 360 }} role="img" aria-label="Schematic of drainage and return tip separation and capture radius">
-        <rect x={X0} y={cy - half} width={X1 - X0} height={2 * half} rx="10" fill="#3a2230" stroke="#8a5a72" />
-        <circle cx={dx} cy={cy} r={capR} fill="#7fd1ff" opacity="0.12" stroke="#7fd1ff" strokeDasharray="3 3" />
-        <line x1={X0} y1={cy + 5} x2={dx} y2={cy + 5} stroke="#7fd1ff" strokeWidth="5" /><text x={dx} y={cy + half + 12} fontSize="9" fill="#7fd1ff" textAnchor="middle">drain ports</text>
-        <line x1={X0} y1={cy - 5} x2={rx} y2={cy - 5} stroke="#ff9f43" strokeWidth="5" /><text x={rx} y={cy - half - 4} fontSize="9" fill="#ff9f43" textAnchor="middle">return jet outlet</text>
+        <rect x={X0} y={cy - half} width={X1 - X0} height={2 * half} rx="10" fill="#f5e6ea" stroke="#ad7488" />
+        <circle cx={dx} cy={cy} r={capR} fill="#146d79" opacity="0.12" stroke="#187681" strokeDasharray="3 3" />
+        <line x1={X0} y1={cy + 5} x2={dx} y2={cy + 5} stroke="#187681" strokeWidth="5" /><text x={dx} y={cy + half + 12} fontSize="9" fill="#146d79" textAnchor="middle">drain ports</text>
+        <line x1={X0} y1={cy - 5} x2={rx} y2={cy - 5} stroke="#ad6323" strokeWidth="5" /><text x={rx} y={cy - half - 4} fontSize="9" fill="#96520d" textAnchor="middle">return jet outlet</text>
         <path d={`M${rx},${cy - 5} C${rx - 10},${cy - 5} ${dx + 10},${cy + 3} ${dx},${cy + 3}`} fill="none" stroke="#ffd36b" strokeWidth={1 + 8 * m.directCapture} opacity="0.85" />
         <line x1={dx} y1="112" x2={rx} y2="112" stroke="#cdd" /><text x={(dx + rx) / 2} y="124" fontSize="9" fill="#cdd" textAnchor="middle">tip separation {fmt(m.tipSeparationCm, 1, 'cm')} · capture radius {fmt(m.captureRadiusCm, 1, 'cm')}</text>
       </svg>
@@ -253,13 +262,14 @@ function TourTab() {
   return (
     <div className="pane">
       <h3>Guided tour · step {i + 1} of {TOUR.length}</h3>
+      <progress className="tour-progress" aria-label="Tour progress" value={i + 1} max={TOUR.length} />
       <p className="note">Illustration for learning, using a fictional model and a generic machine. Not clinical guidance.</p>
       <h3>{step.title}</h3>
       <p>{step.text}</p>
       <p className="note"><b>To explore:</b> {step.control}. Press “Snapshot”, change the control on the 3D machine, and compare.</p>
       <h3>Live values from the model</h3>
       <div className="kv">{step.watch.map((w, k) => [<span key={w.label + 'k'}>{w.label}</span>, <span key={w.label + 'v'}>{fmt(vals[k], w.digits, w.unit)}{snap && vals[k] != null && snap[k] != null ? `   (Δ ${((vals[k] as number) - (snap[k] as number) >= 0 ? '+' : '') + ((vals[k] as number) - (snap[k] as number)).toFixed(w.digits)} since snapshot)` : ''}</span>])}</div>
-      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+      <div className="tour-actions">
         <button className="btn" onClick={() => go(i - 1)}>◀ Back</button>
         <button className="btn" onClick={() => go(i + 1)}>Next ▶</button>
         <button className={`btn ${snap ? 'on' : ''}`} onClick={() => setSnap(snap ? null : vals)}>{snap ? 'Clear snapshot' : 'Snapshot'}</button>
@@ -276,20 +286,61 @@ function TourTab() {
 
 /** True at phone width, where the graphs live in a drawer tab instead of under the 3D view. */
 export function usePhone(): boolean {
-  const q = '(max-width:700px)'; const [m, setM] = useState(() => window.matchMedia(q).matches);
+  const q = '(max-width:700px), (pointer:coarse) and (max-height:520px) and (max-width:1000px)'; const [m, setM] = useState(() => window.matchMedia(q).matches);
   useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
   return m;
 }
-export function SidePanel() {
+const TABS = [
+  { id: 'machine', label: 'Machine' }, { id: 'inspect', label: 'Inspect' }, { id: 'tour', label: 'Tour' },
+  { id: 'graphs', label: 'Graphs' }, { id: 'lab', label: 'Physiology' }, { id: 'fault', label: 'Faults' },
+  { id: 'valid', label: 'Validation' },
+] as const;
+type PanelTab = typeof TABS[number]['id'];
+
+export function SidePanel({ alarmRequest }: { alarmRequest: number }) {
   const phone = usePhone();
-  const [tab, setTab] = useState<'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid' | 'graphs'>('machine'); const v = useView();
-  const t = v.selected && tab !== 'inspect' ? undefined : undefined; void t;
-  const Tab = ({ id, label }: { id: typeof tab; label: string }) => <button role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>;
+  const [tab, setTab] = useState<PanelTab>('machine');
+  const [drawer, setDrawer] = useState<'closed' | 'half' | 'expanded'>('closed');
+  const [more, setMore] = useState(false);
+  const [showAlarms, setShowAlarms] = useState(false);
+  const { selected } = useView();
+  const previous = useRef(selected);
+  useEffect(() => {
+    if (selected && previous.current !== selected) {
+      setTab((current) => current === 'tour' ? current : 'inspect');
+      if (phone) setDrawer((current) => current === 'closed' ? 'half' : current);
+    }
+    previous.current = selected;
+  }, [selected, phone]);
+  useEffect(() => {
+    if (alarmRequest) {
+      setTab('machine');
+      setDrawer('half');
+      setShowAlarms(true);
+    }
+  }, [alarmRequest]);
+  const changeTab = (id: PanelTab) => {
+    setDrawer((current) => phone && current !== 'closed' && tab === id ? 'closed' : 'half');
+    setTab(id);
+    setMore(false);
+    setShowAlarms(false);
+  };
+  const tabs = TABS.filter(({ id }) => phone ? ['machine', 'inspect', 'tour', 'graphs'].includes(id) : id !== 'graphs');
   return (
-    <div className="side">
-      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" /><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" />{phone && <Tab id="graphs" label="Graphs" />}</div>
-      {tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}{tab === 'graphs' && phone && <div className="pane gpane"><Graphs /></div>}
-    </div>
+    <aside className={`side drawer-${drawer}`} aria-label="Laboratory tools">
+      <div className="drawer-heading">
+        <span>{TABS.find(({ id }) => id === tab)?.label}</span>
+        <button className="btn" onClick={() => setDrawer(drawer === 'expanded' ? 'half' : 'expanded')}>{drawer === 'expanded' ? 'Shrink' : 'Expand'}</button>
+        <button className="btn" onClick={() => setDrawer('closed')}>Close</button>
+      </div>
+      <div className="tabs" role="tablist" aria-label="Side panel">
+        {tabs.map(({ id, label }) => <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => changeTab(id)}>{label}</button>)}
+        {phone && <button className={`tab ${more || ['lab', 'fault', 'valid'].includes(tab) ? 'on' : ''}`} aria-expanded={more} onClick={() => setMore(!more)}>More</button>}
+      </div>
+      {phone && more && <div className="mobile-more" role="tablist" aria-label="More laboratory tools">{TABS.slice(4).map(({ id, label }) => <button key={id} className="btn" role="tab" aria-selected={tab === id} onClick={() => changeTab(id)}>{label}</button>)}</div>}
+      <div className="panel-body" role="tabpanel" aria-label={TABS.find(({ id }) => id === tab)?.label}>
+        {tab === 'machine' && <MachineTab alarmRequest={showAlarms ? alarmRequest : 0} />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}{tab === 'graphs' && phone && <div className="pane gpane"><Graphs /></div>}
+      </div>
+    </aside>
   );
 }
-export { setView };

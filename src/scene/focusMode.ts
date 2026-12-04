@@ -18,7 +18,16 @@ export function applyFocus(root: THREE.Object3D, focusId: string | null) {
     const cur = m.material as THREE.Material; const orig = (cur.userData.ghostOf as THREE.Material | undefined) ?? cur;
     const keep = focusId === null || inPart(m, focusId);
     const want = keep ? orig : ghostOf(orig);
-    if (m.material !== want) { m.material = want; if (!keep) m.castShadow = false; }
+    if (m.material !== want) {
+      m.material = want;
+      if (!keep && m.userData.focusCastShadow === undefined) {
+        m.userData.focusCastShadow = m.castShadow;
+        m.castShadow = false;
+      } else if (keep && m.userData.focusCastShadow !== undefined) {
+        m.castShadow = m.userData.focusCastShadow as boolean;
+        delete m.userData.focusCastShadow;
+      }
+    }
   });
 }
 
@@ -29,7 +38,8 @@ export function frameGoal(scene: THREE.Object3D, id: string, camera: THREE.Persp
   const box = new THREE.Box3().setFromObject(part); if (box.isEmpty()) return null;
   const centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const radius = 0.5 * Math.max(size.x, size.y, size.z, 0.05);
-  const dist = Math.max((radius / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.5, 0.3);
+  const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect);
+  const dist = Math.max((radius / halfFov) * 1.7, 0.3);
   const dir = camera.position.clone().sub(target).normalize();
   return { pos: centre.clone().addScaledVector(dir, dist), target: centre };
 }

@@ -19,6 +19,8 @@ function applyTransmission(m: Record<string, THREE.Material>) {
   for (const [k, op] of Object.entries(TRANSMISSIVE)) {
     const mt = (m as any)[k]; if (!mt) continue; const base = mt.userData.base?.transmission ?? 0;
     const want = noTransmission ? 0 : base; if (mt.transmission !== want) { mt.transmission = want; mt.needsUpdate = true; }
+    mt.depthWrite = !noTransmission && k !== 'tubing';
+    mt.forceSinglePass = noTransmission;
     if (noTransmission) mt.opacity = Math.min(mt.opacity, op);
   }
 }

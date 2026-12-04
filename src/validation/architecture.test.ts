@@ -83,7 +83,7 @@ describe('A  part interface contract (Phase 3)', () => {
     clamp_body: [0.058, 0.033, 0.034], clamp_handle: [0.066, 0.02, 0.018], connector: [0.0224, 0.058, 0.0224], console_body: [0.6149, 0.578, 0.369],
     flowmeter_frame: [0.046, 0.188, 0.037], flow_probe: [0.1048, 0.0855, 0.0638], heater: [0.3, 0.263, 0.327], impeller: [0.091, 0.027, 0.091], knob: [0.0938, 0.0469, 0.0938],
     oxy_cap_bottom: [0.11, 0.0445, 0.137], oxy_cap_top: [0.11, 0.0445, 0.137], oxy_core: [0.035, 0.2, 0.035], oxy_shell: [0.1257, 0.2, 0.0984], potting: [0.081, 0.014, 0.081],
-    pump_base: [0.1486, 0.05, 0.1486], pump_cover: [0.118, 0.063, 0.1461], screen_frame: [0.43, 0.3, 0.039], transducer: [0.0312, 0.101, 0.0869], trolley: [1.569, 1.602, 0.66],
+    pump_base: [0.1486, 0.05, 0.1486], pump_cover: [0.118, 0.063, 0.1461], screen_frame: [0.43, 0.3, 0.039], transducer: [0.0312, 0.101, 0.0869], trolley: [1.715, 1.395, 0.6065],
   };
   it('A8 every GLB bounding box matches its locked contract size (±3 %)', () => {
     const bad: string[] = [];
