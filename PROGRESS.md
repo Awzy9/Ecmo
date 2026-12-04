@@ -41,3 +41,7 @@ Not done / honest limits: the `blender` MCP could not connect (outdated addon, B
 ## Iteration 6 (2026-12-04) — recirculation, collapse cap, tubing, touch, Phase 1 foundations
 Done: mechanistic recirculation (EQ-80..84, opt-in, used by presets) with group R tests (R4, R6b, H5m, H5n recorded as known FAIL, constants unfitted); structural waterfall cap EQ-48b (F6 now passes, criterion unchanged); 3/8" tubing with all bends >= 3 x OD (`circuitPaths.ts`, `scripts/bend-check.ts`); console touchscreen tap targets; cannulation selector; Phase 1 of `docs/MASTER_PLAN.md`: group A architecture/asset-contract tests (5/5 pass), graphics quality tiers (`quality.ts`, auto-downgrade via PerformanceMonitor, `?quality=`), default look = concept A with muted-teal accent #147D73 (`concepts.ts`, `?concept=a|b|c`).
 Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse build, F4a hydraulic fit (needs digitised Broman/Robak curves), HDRI/baked AO, hybrid machine geometry, interaction/education phases. No independent scientific review yet.
+
+## Phase 2 (in progress) — measurements
+- `?stats=1` overlay + `window.__renderStats` (draw calls, triangles per frame incl. shadow/reflector passes, textures, frame time).
+- Baseline, high tier, overview camera, built-in browser pane (software-limited GPU, not representative of user hardware): 567 draw calls, 1.11 M triangles/frame (all passes), 22 textures, ~32 fps. Budgets in MASTER_PLAN are targets; this is the first measured number. Reducing draw calls (instancing/merging static parts) is the main lever.

@@ -12,6 +12,7 @@ function Toolbar() {
       {Object.entries(CAMERAS).map(([k, c]) => <button key={k} className={`btn ${v.camera === k ? 'on' : ''}`} onClick={() => setView({ camera: k })}>{c.label}</button>)}
       <button className={`btn ${v.explode ? 'on' : ''}`} onClick={() => setView({ explode: !v.explode })}>Exploded view</button>
       <button className={`btn ${v.cutaway ? 'on' : ''}`} onClick={() => setView({ cutaway: !v.cutaway })}>Cutaway</button>
+      {([['a', 'Lab'], ['b', 'Studio'], ['c', 'Overlay']] as const).map(([id, name]) => <button key={id} className={`btn ${v.look === id ? 'on' : ''}`} title={id === 'c' ? 'Illustration overlay: flat colour-coding (blue = schematic convention, not blood colour)' : `${name} lighting preset`} onClick={() => { try { window.localStorage.setItem('ecmo.look', id); } catch { /* ignore */ } setView({ look: id }); }}>{name}</button>)}
       <button className={`btn ${v.labels ? 'on' : ''}`} onClick={() => setView({ labels: !v.labels })}>Labels</button>
     </div>
   );

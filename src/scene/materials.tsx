@@ -1,10 +1,18 @@
 import * as THREE from 'three';
-import { useMemo } from 'react';
-import { CONCEPT } from './concepts.ts';
+import { useEffect, useMemo } from 'react';
+import { conceptFor } from './concepts.ts';
+import { useView } from '../sim/context.tsx';
 
 /** Shared PBR materials. Metalness is 0 or 1; roughness values follow real surface finishes. Names match the material names authored in tools/blender/build_assets.py. */
+/** Re-apply the selected look's tints on top of each material's authored base values. */
+function applyLook(m: Record<string, THREE.Material>, look: string) {
+  const c = conceptFor(look);
+  for (const mt of Object.values(m) as any[]) { const b = mt.userData.base; if (!b) continue; if (b.color) mt.color.copy(b.color); mt.roughness = b.roughness; if ('clearcoat' in mt) mt.clearcoat = b.clearcoat; mt.opacity = b.opacity; }
+  for (const [k, o] of Object.entries(c.mats)) { const mt = (m as any)[k]; if (!mt || !o) continue; if (o.color) mt.color.set(o.color); if (o.roughness !== undefined) mt.roughness = o.roughness; if (o.clearcoat !== undefined && 'clearcoat' in mt) mt.clearcoat = o.clearcoat; if (o.opacity !== undefined) mt.opacity = o.opacity; }
+}
 export function useMaterials() {
-  return useMemo(() => {
+  const look = useView().look;
+  const mats = useMemo(() => {
     const brushed = (() => { // procedural brushed-steel roughness map (anisotropic streaks)
       const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d')!;
       for (let y = 0; y < 256; y++) { const v = 95 + Math.random() * 70; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 256, 1); }
@@ -32,9 +40,11 @@ export function useMaterials() {
       hole: new THREE.MeshStandardMaterial({ color: '#1a1214', roughness: 0.9 }),
       led: new THREE.MeshStandardMaterial({ color: '#111', emissive: '#20ff80', emissiveIntensity: 0.4, roughness: 0.4 }),
     };
-    if (CONCEPT) for (const [k, o] of Object.entries(CONCEPT.mats)) { const mt = (m as any)[k]; if (!mt || !o) continue; if (o.color) mt.color.set(o.color); if (o.roughness !== undefined) mt.roughness = o.roughness; if (o.clearcoat !== undefined && 'clearcoat' in mt) mt.clearcoat = o.clearcoat; if (o.opacity !== undefined) mt.opacity = o.opacity; }
+    for (const mt of Object.values(m) as any[]) mt.userData.base = { color: mt.color?.clone(), roughness: mt.roughness, clearcoat: mt.clearcoat, opacity: mt.opacity };
     return m;
   }, []);
+  useMemo(() => applyLook(mats as any, look), [mats, look]);
+  return mats;
 }
 export type Mats = ReturnType<typeof useMaterials>;
 /** Blender material name → app material key. */

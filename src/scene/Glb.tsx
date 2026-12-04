@@ -23,6 +23,11 @@ export function Glb({ file, mats, clip, shadow = true, opacity }: { file: string
         if (!cache.has(ck)) { const cl = mat.clone() as THREE.MeshStandardMaterial; cl.side = THREE.DoubleSide; if (clip) { cl.clippingPlanes = [clip]; cl.clipShadows = true; } if (opacity != null) { cl.transparent = true; cl.opacity = Math.min(cl.opacity, opacity); cl.depthWrite = false; } cache.set(ck, cl); }
         mat = cache.get(ck)!;
       }
+      if (m.geometry.getAttribute('color')) {   // baked per-vertex AO (Blender 'AO' colour attribute): clone so shared materials are not affected
+        const ak = 'ao:' + name + ':' + mat.uuid;
+        if (!cache.has(ak)) { const a = mat.clone() as THREE.MeshStandardMaterial; a.vertexColors = true; cache.set(ak, a); }
+        mat = cache.get(ak)!;
+      }
       m.material = mat; m.castShadow = shadow && !(mat as any).transparent; m.receiveShadow = shadow;
     });
     return o;

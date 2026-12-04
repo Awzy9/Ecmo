@@ -92,10 +92,40 @@ def join(objs, name):
     o.data.name = name
     return o
 
+AO_PARTS = {'console_body'}   # parts that get baked per-vertex ambient occlusion (multiplies base colour at runtime)
+
+def bake_vertex_ao(o, samples=64, dist=0.12, strength=0.8, seed=7):
+    """Per-vertex AO by cosine-weighted hemisphere ray casting against the part itself. Stored as colour attribute 'AO' (grey).
+    Pure geometry: no physiological content. Deterministic (fixed seed)."""
+    import random
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg); me = ev.to_mesh()
+    bvh = BVHTree.FromObject(o, dg); rnd = random.Random(seed)
+    mw = o.matrix_world; mn = mw.to_3x3().inverted().transposed()
+    me.calc_loop_triangles()
+    ao = {}
+    for v in me.vertices:
+        p = mw @ v.co; n = (mn @ v.normal).normalized()
+        t = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized(); b = n.cross(t)
+        hit = 0
+        for _ in range(samples):
+            u1, u2 = rnd.random(), rnd.random(); r = math.sqrt(u1); ph = 2 * math.pi * u2
+            d = (t * (r * math.cos(ph)) + b * (r * math.sin(ph)) + n * math.sqrt(max(1 - u1, 0))).normalized()
+            if bvh.ray_cast(p + n * 1e-4, d, dist)[0] is not None: hit += 1
+        ao[v.index] = 1.0 - strength * hit / samples
+    ev.to_mesh_clear()
+    if 'AO' in o.data.color_attributes: o.data.color_attributes.remove(o.data.color_attributes['AO'])
+    ca = o.data.color_attributes.new('AO', 'FLOAT_COLOR', 'POINT')
+    for v in o.data.vertices:
+        a = ao.get(v.index, 1.0); ca.data[v.index].color = (a, a, a, 1.0)
+    o.data.color_attributes.active_color = ca
+    vals = list(ao.values()); print('AO', o.name, len(vals), 'verts, min/mean', round(min(vals), 3), round(sum(vals) / len(vals), 3))
+
 def export(o, fname):
+    if fname in AO_PARTS: bake_vertex_ao(o)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, fname + '.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
-                              export_materials='EXPORT', export_cameras=False, export_lights=False)
+                              export_materials='EXPORT', export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)
     print('exported', fname, len(o.data.polygons), 'polys')
 
 # ------------------------------------------------------------------ parts

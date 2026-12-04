@@ -51,3 +51,11 @@ Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node
 | Circuit paths | `circuitPaths.ts` (`makeCircuitCurves`) | Curves moved out of `Machine.tsx`. Pump→oxygenator line rebuilt from straights and R = 60 mm arcs. Minimum bend radius measured by `scripts/bend-check.ts`: drain 42.9 mm, pump→oxy 45.4 mm, return 45.8 mm, all ≥ 3 × OD = 38.1 mm. Replaces the earlier 1.8–2.4 × OD note. |
 | Console touchscreen | `touchscreen.ts` `TOUCH_TARGETS` | Pump-speed ±100 rpm, sweep ±0.5 L/min, alarm strip = acknowledge. UV ray-pick on the screen mesh; each tap only changes a control input, displayed values still come from engine state. Verified: tap on "+" moved 3200 → 3300 rpm. |
 | Vessel label | `Machine.tsx` Vessel | Live recirculation % and vein patency from `sim.latest` (labels toggle). |
+
+## HDRI (Phase 2)
+- `public/hdri/studio_small_08_1k.hdr` — Poly Haven "Studio Small 08", CC0, 1k, 1 508 872 bytes, md5 de3ba64222895aca876b1d1c2e0cf81a. Source: https://polyhaven.com/a/studio_small_08. Used for image-based lighting only; fallback `?env=procedural`.
+
+## Baked AO spike (Phase 2)
+- `tools/blender/refine_forma.py: bake_vertex_ao` — per-vertex AO by 64 cosine-weighted rays (0.12 m reach, strength 0.8, fixed seed) stored as colour attribute `AO`, exported as `COLOR_0` (`export_vertex_color='ACTIVE'`). Enabled for `console_body` only (`AO_PARTS`). Console: 4272 vertices, AO min 0.20 / mean 0.71.
+- `Glb.tsx` clones the material with `vertexColors` only for meshes that carry the attribute, so shared materials are unaffected. Lab/Studio re-tint verified on the AO console.
+- Limitation: vertex AO is only as smooth as the mesh density; flat panels with few vertices get little contact darkening. A texture bake would fix that but needs UV unwrap + texture budget (decision for the next step).

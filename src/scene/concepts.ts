@@ -21,5 +21,4 @@ export const CONCEPTS: Record<string, Concept> = {
     floor: { color: '#e9edf0', mix: 0.0, metalness: 0 }, wall: '#f4f6f8', band: null,
     mats: { body: { color: '#d9e1e8', roughness: 0.9, clearcoat: 0 }, bodyDark: { color: '#5a6b7a', roughness: 0.9, clearcoat: 0 }, accent: { color: ACCENT, roughness: 0.9, clearcoat: 0 }, steel: { color: '#aab5bf' }, tubing: { color: '#7fb6e0', opacity: 0.45 }, clear: { color: '#bcd9ee' } } },
 };
-/** Default look = A (clinical laboratory), per the approved plan; ?concept=b|c switches. Accent is muted teal #147D73 on every preset. */
-export const CONCEPT: Concept = (() => { try { return CONCEPTS[new URLSearchParams(window.location.search).get('concept') ?? ''] ?? CONCEPTS.a; } catch { return CONCEPTS.a; } })();
+export const conceptFor = (id: string): Concept => CONCEPTS[id] ?? CONCEPTS.a;
