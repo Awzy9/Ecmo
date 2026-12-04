@@ -161,7 +161,7 @@ IDs are stable. Tolerance justification follows each group.
 7. (added during implementation) No thermoregulation: body temperature floats with metabolic rate; VO₂/VCO₂ scale with Q10 = 2. High-VO₂ lab settings therefore warm the body model.
 8. (added) Tissue O₂ uptake becomes supply-limited when venous O₂ content < 1 mL/dL; anaerobic metabolism/lactate is not modelled. Such states are flagged out-of-domain.
 9. (added) Oxygenator gas phase is modelled as crossflow slices; below ≈ 1 L/min sweep with 100 % O₂ the exhaust volume is O₂-uptake-limited and results are less reliable (CO₂ removal is monotone but convex there).
-10. (added) F4a (drain resistance) and F6 (waterfall limit) are KNOWN FAILS: see the amendment log and the generated report.
+10. (added) KNOWN FAILS, not hidden: F4a (drain resistance +40.4 %), F6 (waterfall limit), H5a/H5b (Schmidt PaO₂ at nominal recirculation 0.10), H7 (1 of 10 patients SaO₂ ≤ 90 % at flow/CO 65 %). See the generated report.
 
 ## 3. Amendment log
 | Date | Change | Reason |
@@ -171,7 +171,7 @@ IDs are stable. Tolerance justification follows each group.
 | 2026-12-04 | A6 / C grid excludes pH > 7.8 | Douglas (1988) red-cell factor has a pole at pH 8.142; fit invalid there; engine clamps and flags out-of-domain |
 | 2026-12-04 | I3 reduced to monotone/no-overshoot (eigenvalue-τ comparison not done) — OPEN; J1 order-of-convergence ≥ 3 dropped | I3 needs a Jacobian tool not yet built. J1: the operator-split membrane/lung forcing makes the scheme first order in the forcing (disclosed limitation) |
 | 2026-12-04 | D8 scope: native-lung points only, compared at the engine's own settled body temperature with the same Q10 scaling | Engine has no thermoregulation; the reference solver is not independent of the engine for the oxygenator (shared ideal-exchanger concept) |
-| 2026-12-04 | G2: D_L,CO₂ **calibrated** to 40 mL/min/mmHg (was: take 14 from Pulse paper). Result 239 vs rated 250 (−4.5 %) | Oxygenator gas phase changed from well-mixed to crossflow (counter-current was unstable at low sweep). The paper's 14 belongs to a well-mixed gas model; under crossflow it yields 184 (−26 %). Class CALIBRATION, not validation |
+| 2026-12-04 | G2: D_L,CO₂ **calibrated** to 40 mL/min/mmHg (was: take 14 from Pulse paper). Result 230 vs rated 250 (−8.1 %, within the ±10 % tolerance; first calibration pass gave 239 before the gas-supply caps EQ-62b/c were added) | Oxygenator gas phase changed from well-mixed to crossflow (counter-current was unstable at low sweep). The paper's 14 belongs to a well-mixed gas model; under crossflow it yields 184 (−26 %). Class CALIBRATION, not validation |
 | 2026-12-04 | G4: concavity required only for sweep ≥ 2 L/min | Below 2 L/min with FdO₂ 1 the exhaust volume is limited by O₂ uptake (mass balance), which makes the physical curve convex |
 | 2026-12-04 | I1: tissue CO₂ store set to 1.2 L blood-equivalent | CALIBRATION against apnoea PaCO₂ rise 3–6 mmHg/min (Farhi & Rahn 1955; Eger 1965) |
 | 2026-12-04 | Alveolar partial pressures use constant FRC capacity (EQ-31b) | Found by I2: closed-airway fractions of a shrinking gas pool gave non-physical PaCO₂ and no hypoxaemia; I2 (apnoea time to SaO₂ 90 %) was then NOT used to tune anything |

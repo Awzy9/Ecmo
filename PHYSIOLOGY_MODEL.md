@@ -58,7 +58,7 @@ Educational, **fictional** physiology. Not clinically validated. Every number sh
 | EQ-62c | Exhaust gas PCO₂ ≤ inlet blood PCO₂ (passive exchange) | S |
 | EQ-63 | Gas phase: **crossflow** slices (default) or single **wellMixed** compartment (comparator) | S |
 | EQ-64 | D_L,O₂ = 0.55 mL/min/mmHg | **C** (ISO-type 325 mL/min at 5 L/min, SO₂ 65 %, Hb 12) |
-| EQ-65 | D_L,CO₂ = 40 mL/min/mmHg | **C** (≈ 250 mL/min rated; model 239, −4.5 %) |
+| EQ-65 | D_L,CO₂ = 40 mL/min/mmHg | **C** (≈ 250 mL/min rated; model 230, −8.1 %) |
 | EQ-66 | Device efficiency lab slider scales both D_L (UI range 0.1–1.5; counter-current ideal limit removed) | S |
 
 ## 6. Numerics

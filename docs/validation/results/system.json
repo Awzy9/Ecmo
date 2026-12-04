@@ -1,6 +1,392 @@
 {
  "results": [
   {
+   "id": "D1",
+   "title": "Healthy PaO₂ (room air)",
+   "cls": "TEXTBOOK",
+   "unit": "mmHg",
+   "source": "West, Respiratory Physiology; Nunn",
+   "expected": "85 … 100",
+   "actual": "94.331",
+   "errPct": 1.97967243240913,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "D2",
+   "title": "Healthy PaCO₂",
+   "cls": "TEXTBOOK",
+   "unit": "mmHg",
+   "source": "West, Respiratory Physiology; Nunn",
+   "expected": "38 … 42",
+   "actual": "41.823",
+   "errPct": 4.55666097353717,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "D3",
+   "title": "Healthy SvO₂",
+   "cls": "TEXTBOOK",
+   "unit": "%",
+   "source": "West, Respiratory Physiology; Nunn",
+   "expected": "70 … 78",
+   "actual": "73.179",
+   "errPct": -1.1093184607216207,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "D4",
+   "title": "Healthy arterial pH",
+   "cls": "TEXTBOOK",
+   "unit": "pH",
+   "source": "West, Respiratory Physiology; Nunn",
+   "expected": "7.38 … 7.42",
+   "actual": "7.3884",
+   "errPct": -0.1564710028207185,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "D5",
+   "title": "Healthy DO₂ = CO·CaO₂·10",
+   "cls": "TEXTBOOK",
+   "unit": "mL/min",
+   "source": "West, Respiratory Physiology; Nunn",
+   "expected": "900 … 1.100e+3",
+   "actual": "991.75",
+   "errPct": -0.8247956179681978,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "D6",
+   "title": "Alveolar gas equation vs dynamic alveolar PO₂",
+   "cls": "LITERATURE-EQ",
+   "unit": "mmHg",
+   "source": "Fowler 1948 / West",
+   "expected": "99.802",
+   "actual": "99.802",
+   "errPct": -0.00006431692539036507,
+   "tol": "±2 mmHg",
+   "pass": true
+  },
+  {
+   "id": "D7",
+   "title": "Classic shunt equation recovers the imposed shunt (10/20/30 %, FiO₂ 1.0; worst-case relative error)",
+   "cls": "LITERATURE-EQ",
+   "unit": "",
+   "source": "Berggren 1942; West",
+   "expected": "0",
+   "actual": "1.573e-7",
+   "errPct": null,
+   "tol": "±15 % relative",
+   "pass": true
+  },
+  {
+   "id": "D8a",
+   "title": "Content agreement, worst of 12 points (CaO₂, CvO₂, CaCO₂, CvCO₂): dynamic vs reference",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Riley & Cournand 1949 three-compartment formulation as in Joyce 2018 (reference.ts)",
+   "note": "Native-lung points only. ECMO points are NOT compared: reference oxygenator would share the engine's ideal-exchanger algorithm (not independent). OPEN item.",
+   "expected": "0",
+   "actual": "1.990e-3",
+   "errPct": null,
+   "tol": "±1 % relative",
+   "pass": true
+  },
+  {
+   "id": "D8b",
+   "title": "Alveolar PCO₂ agreement, worst of 12 points",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "mmHg",
+   "source": "reference.ts",
+   "expected": "0",
+   "actual": "0.40893",
+   "errPct": null,
+   "tol": "±0.5 mmHg",
+   "pass": true
+  },
+  {
+   "id": "E1",
+   "title": "O₂ ledger residual / throughput (300 s, 6 control/fault changes incl. clamp)",
+   "cls": "CONSERVE",
+   "unit": "",
+   "source": "mass conservation",
+   "expected": "0",
+   "actual": "1.321e-15",
+   "errPct": null,
+   "tol": "±1.000e-4 % relative",
+   "pass": true
+  },
+  {
+   "id": "E2",
+   "title": "CO₂ ledger residual / throughput",
+   "cls": "CONSERVE",
+   "unit": "",
+   "source": "mass conservation",
+   "expected": "0",
+   "actual": "8.721e-15",
+   "errPct": null,
+   "tol": "±1.000e-4 % relative",
+   "pass": true
+  },
+  {
+   "id": "E3",
+   "title": "Circulating blood volume error",
+   "cls": "CONSERVE",
+   "unit": "mL",
+   "source": "volume conservation",
+   "expected": "0",
+   "actual": "0",
+   "errPct": null,
+   "tol": "±1.000e-9 mL",
+   "pass": true
+  },
+  {
+   "id": "E4",
+   "title": "Energy ledger residual / stored change (body heat)",
+   "cls": "CONSERVE",
+   "unit": "",
+   "source": "first law",
+   "expected": "0",
+   "actual": "4.444e-13",
+   "errPct": null,
+   "tol": "±1.000e-4 % relative",
+   "pass": true
+  },
+  {
+   "id": "G1",
+   "title": "ISO-7199-type inlet (SO₂ 65 %, Hb 12, PCO₂ 45), 5 L/min: O₂ transfer vs rated 325 mL/min",
+   "cls": "CALIBRATION",
+   "unit": "mL/min",
+   "source": "Pulse VV-ECMO paper (Sci Rep 2026) Table/Methods: rated 325 mL/min at 5 L/min; D_L,O₂ calibrated here",
+   "expected": "325",
+   "actual": "323.44",
+   "errPct": -0.4802053511248407,
+   "tol": "±3 % relative",
+   "pass": true
+  },
+  {
+   "id": "G2",
+   "title": "Same inlet, sweep 5 L/min: CO₂ transfer vs rated 250 mL/min",
+   "cls": "CALIBRATION",
+   "unit": "mL/min",
+   "source": "Pulse VV-ECMO paper: rated 250 mL/min; D_L,CO₂ = 40 CALIBRATED to the rated value under crossflow gas topology (the Pulse paper value 14 applies to a well-mixed gas phase) [AMENDED]",
+   "expected": "250",
+   "actual": "229.79",
+   "errPct": -8.085847071264618,
+   "tol": "±10 % relative",
+   "pass": true
+  },
+  {
+   "id": "G3",
+   "title": "Outlet SO₂ ≥ 99 % at 2 L/min (blood-side-limited behaviour)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Schmidt 2013; device physics",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "G4",
+   "title": "CO₂ removal increases monotonically with sweep (0.5–15 L/min) and is concave for sweep ≥ 2 L/min [AMENDED: below 2 L/min with 100 % O₂ the exhaust volume is O₂-uptake-limited (mass balance), so the curve is convex there]",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Schmidt 2013; Joyce 2018",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "G5",
+   "title": "O₂ transfer change when sweep 2→10 L/min",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Schmidt 2013 (sweep does not determine oxygenation)",
+   "expected": "0",
+   "actual": "0.027043",
+   "errPct": null,
+   "tol": "±3 % relative",
+   "pass": true
+  },
+  {
+   "id": "G6",
+   "title": "Gas-side vs blood-side transfer balance",
+   "cls": "CONSERVE",
+   "unit": "mL/min",
+   "source": "mass conservation",
+   "expected": "0",
+   "actual": "5.116e-13",
+   "errPct": null,
+   "tol": "±1.000e-6 mL/min",
+   "pass": true
+  },
+  {
+   "id": "H1",
+   "title": "PaCO₂ flat above ~3 L/min: |Δ(3→6)| = 3.6 vs Δ(0.5→3) = 33.2 mmHg (< 25 %)",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "mmHg",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) Fig. 3",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "H2a",
+   "title": "PaCO₂ rises with shunt fraction",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) Fig. 3",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "H2b",
+   "title": "PaCO₂ vs V̇CO₂ linearity R² (150–350 mL/min)",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "R²",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) Fig. 4",
+   "expected": "0.99 … 1",
+   "actual": "0.99969",
+   "errPct": 0.4713617550223541,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "H2c",
+   "title": "PaCO₂ rises with recirculation",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) Fig. 7",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "H2d",
+   "title": "PaCO₂ falls monotonically with sweep",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) Fig. 5",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "H3a",
+   "title": "PaCO₂ change Hb 8→14 g/dL",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "mmHg",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) (minimal effect)",
+   "expected": "0",
+   "actual": "-0.68872",
+   "errPct": null,
+   "tol": "±3 mmHg",
+   "pass": true
+  },
+  {
+   "id": "H3b",
+   "title": "PaCO₂ change FdO₂ 0.5→1.0",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "mmHg",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) (minimal effect)",
+   "expected": "0",
+   "actual": "0.071161",
+   "errPct": null,
+   "tol": "±3 mmHg",
+   "pass": true
+  },
+  {
+   "id": "H4a",
+   "title": "SaO₂ rises monotonically with ECMO flow",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25); Schmidt 2013",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "H4b",
+   "title": "SaO₂ falls with recirculation",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Joyce, Shekar, Cook 2018 (ICMx 6:25) Fig. 7",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "H8",
+   "title": "Fick-estimated recirculation (pre-oxygenator vs venous vs post-oxygenator content) vs imposed (10 %, 30 %)",
+   "cls": "IDENT",
+   "unit": "fraction",
+   "source": "Fick principle; Palmér 2016",
+   "expected": "0",
+   "actual": "1.014e-11",
+   "errPct": null,
+   "tol": "±0.01 fraction",
+   "pass": true
+  },
+  {
+   "id": "H6a",
+   "title": "Cohort mean |error| arterial O₂ content (n = 10)",
+   "cls": "EXPERIMENT",
+   "unit": "",
+   "source": "Schmidt 2013 via Pulse VV-ECMO paper Table 3",
+   "note": "Shunt in the published table was derived from CaO₂ and CvO₂: partly circular. Per-patient ECMO flows were not tabulated; cohort mean 5.8 L/min used.",
+   "expected": "0",
+   "actual": "0.068173",
+   "errPct": null,
+   "tol": "±15 % relative",
+   "pass": true
+  },
+  {
+   "id": "H6b",
+   "title": "Cohort mean |error| pulmonary-artery O₂ content",
+   "cls": "EXPERIMENT",
+   "unit": "",
+   "source": "Schmidt 2013 via Pulse paper Table 3",
+   "expected": "0",
+   "actual": "0.087245",
+   "errPct": null,
+   "tol": "±20 % relative",
+   "pass": true
+  },
+  {
+   "id": "H6c",
+   "title": "Cohort mean |error| SaO₂",
+   "cls": "EXPERIMENT",
+   "unit": "points",
+   "source": "Schmidt 2013 via Pulse paper Table 3",
+   "expected": "0",
+   "actual": "2.6656",
+   "errPct": null,
+   "tol": "±5 points",
+   "pass": true
+  },
+  {
    "id": "H5a",
    "title": "PaO₂ at full flow (5.8 L/min), nominal recirculation 0.10, vs published 88 ± 24 mmHg",
    "cls": "EXPERIMENT",
@@ -65,9 +451,320 @@
    "errPct": null,
    "tol": "boolean",
    "pass": false
+  },
+  {
+   "id": "I1",
+   "title": "Apnoea: PaCO₂ rise rate after first minute (60→180 s)",
+   "cls": "CALIBRATION",
+   "unit": "mmHg/min",
+   "source": "Farhi & Rahn 1955; Eger 1965 (3–6); tissue store parameter calibrated to this range",
+   "expected": "3 … 6",
+   "actual": "3.8556",
+   "errPct": -14.319033583360705,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "I2",
+   "title": "Pre-oxygenated apnoea (closed airway, FRC 2.4 L): time to SaO₂ 90 %",
+   "cls": "TEXTBOOK",
+   "unit": "min",
+   "source": "Benumof, Dagg, Carlin 1997 (≈ 6–10 min healthy adult)",
+   "expected": "5 … 10",
+   "actual": "7.1333",
+   "errPct": -4.888888888888884,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "I3",
+   "title": "Sweep step response monotone without overshoot (PaCO₂ 52 → 20 mmHg)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "first-order physics; Schmidt 2013 protocol",
+   "amendment": "Post-hoc: eigenvalue-τ comparison (frozen text) requires a Jacobian tool not yet built; reduced to monotone/no-overshoot. OPEN.",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I4",
+   "title": "Pre-oxygenator content 63 % response time vs V_pre/Q",
+   "cls": "IDENT",
+   "unit": "s",
+   "source": "well-mixed compartment theory",
+   "expected": "1.7843",
+   "actual": "1.79",
+   "errPct": 0.3189905247065915,
+   "tol": "±0.1 s",
+   "pass": true
+  },
+  {
+   "id": "J1",
+   "title": "Halving max substep 0.1 → 0.05 s: worst relative change of 8 outputs after 300 s",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "convergence",
+   "amendment": "Order-of-convergence ≥ 3 dropped: operator-split membrane/lung forcing makes the scheme first order in the forcing (disclosed).",
+   "expected": "0",
+   "actual": "1.475e-6",
+   "errPct": null,
+   "tol": "±0.1 % relative",
+   "pass": true
+  },
+  {
+   "id": "J2",
+   "title": "Substep 0.5 s (≈ accelerated stepping) vs 0.1 s: worst relative change",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "convergence",
+   "expected": "0",
+   "actual": "0",
+   "errPct": null,
+   "tol": "±0.5 % relative",
+   "pass": true
+  },
+  {
+   "id": "J3",
+   "title": "Extreme-input random grid (60 runs, 120 s): non-finite or out-of-bound states",
+   "cls": "IDENT",
+   "unit": "runs",
+   "source": "robustness",
+   "note": "44/60 runs raised an explicit out-of-domain flag",
+   "expected": "0",
+   "actual": "0",
+   "errPct": null,
+   "tol": "±0 runs",
+   "pass": true
+  },
+  {
+   "id": "K1",
+   "title": "Factorial flow×sweep×shunt: PaO₂ ↑ with flow, PaCO₂ ↓ with sweep, all finite",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Joyce 2018; Schmidt 2013",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "K2",
+   "title": "Higher shunt → greater PaCO₂ sensitivity to sweep (Δ 34.6 vs 21.0 mmHg)",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Joyce 2018 Fig. 5",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "K3",
+   "title": "Hypovolaemia at fixed RPM lowers flow through reduced vein patency (flows 4.56 → 4.55 → 4.51 → 4.16 L/min; patency 0.98 → 0.79 → 0.25 → 0.08)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Starling-resistor (waterfall) physics; ELSO VV guideline (drainage insufficiency)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
   }
  ],
  "series": [
+  {
+   "id": "fig-sweep",
+   "title": "Membrane CO₂ removal vs sweep gas flow (ISO-type inlet, 4.5 L/min blood)",
+   "xLabel": "sweep (L/min)",
+   "yLabel": "CO₂ removal (mL/min)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      0.5,
+      1,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      15
+     ],
+     "y": [
+      20.85331308085894,
+      43.610351481203125,
+      99.58675690937642,
+      190.52429987067637,
+      261.67354497742343,
+      319.2380118966444,
+      367.0044818145353,
+      407.41536884947806,
+      457.7422850056193
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-o2flow",
+   "title": "Membrane O₂ transfer vs blood flow (ISO-type inlet)",
+   "xLabel": "blood flow (L/min)",
+   "yLabel": "O₂ transfer (mL/min)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "y": [
+      75.92664220359563,
+      151.1762577555531,
+      223.0851643891155,
+      283.81685187741124,
+      324.8566596697001,
+      342.67133301288703,
+      346.82392665579835
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-h1",
+   "title": "PaCO₂ vs ECMO flow (shunt 0.7, sweep 5 L/min, near-ideal well-mixed device)",
+   "xLabel": "ECMO flow (L/min)",
+   "yLabel": "PaCO₂ (mmHg)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      0.5,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "y": [
+      61.83272742519928,
+      42.07345343316616,
+      31.751759651364747,
+      28.62459101835456,
+      26.945652705672295,
+      25.78117578460278,
+      25.022358714587586
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-h2",
+   "title": "PaCO₂ vs sweep gas (flow 3 L/min, shunt 0.7)",
+   "xLabel": "sweep (L/min)",
+   "yLabel": "PaCO₂ (mmHg)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      2,
+      4,
+      6,
+      8,
+      12
+     ],
+     "y": [
+      54.63819002225184,
+      31.741636801803573,
+      24.85343318503596,
+      19.611092420599636,
+      14.217982210406449
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-h4",
+   "title": "SaO₂ vs recirculation fraction (flow 3 L/min, shunt 0.7)",
+   "xLabel": "recirculation",
+   "yLabel": "SaO₂ (%)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      0,
+      0.1,
+      0.2,
+      0.3,
+      0.4
+     ],
+     "y": [
+      97.22680316589769,
+      94.86014383340829,
+      92.01859372815785,
+      88.71476470168136,
+      84.90459857402293
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-h6",
+   "title": "Schmidt cohort: predicted vs published arterial O₂ content",
+   "xLabel": "published CaO₂ (mL/dL)",
+   "yLabel": "model CaO₂ (mL/dL)",
+   "lines": [
+    {
+     "name": "patients",
+     "x": [
+      16.8,
+      10.2,
+      10.2,
+      11,
+      9.7,
+      11.8,
+      9.8,
+      9.7,
+      9.7,
+      9.6
+     ],
+     "y": [
+      17.273106714931668,
+      10.664561719677597,
+      11.23548111590529,
+      12.496070834588954,
+      10.173110349141519,
+      12.284790235315953,
+      10.48310334460835,
+      10.331292314266232,
+      10.405786335469093,
+      10.30166923359023
+     ],
+     "style": "points"
+    },
+    {
+     "name": "identity",
+     "x": [
+      8,
+      18
+     ],
+     "y": [
+      8,
+      18
+     ]
+    }
+   ]
+  },
   {
    "id": "fig-h5",
    "title": "Schmidt mean patient: model PaO₂ vs assumed recirculation fraction (published: 88 at 5.8 L/min, 45 at 2.4 L/min)",
@@ -179,6 +876,143 @@
      "y": [
       90,
       90
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-i3",
+   "title": "PaCO₂ after step sweep 2 → 8 L/min",
+   "xLabel": "minutes",
+   "yLabel": "PaCO₂ (mmHg)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      0,
+      0.5,
+      1,
+      1.5,
+      2,
+      2.5,
+      3,
+      3.5,
+      4,
+      4.5,
+      5,
+      5.5,
+      6,
+      6.5,
+      7,
+      7.5,
+      8,
+      8.5,
+      9,
+      9.5,
+      10,
+      10.5,
+      11,
+      11.5,
+      12,
+      12.5,
+      13,
+      13.5,
+      14,
+      14.5,
+      15,
+      15.5,
+      16,
+      16.5,
+      17,
+      17.5,
+      18,
+      18.5,
+      19,
+      19.5,
+      20,
+      20.5,
+      21,
+      21.5,
+      22,
+      22.5,
+      23,
+      23.5,
+      24,
+      24.5,
+      25,
+      25.5,
+      26,
+      26.5,
+      27,
+      27.5,
+      28,
+      28.5,
+      29,
+      29.5,
+      30
+     ],
+     "y": [
+      52.120789229349995,
+      42.479827876129,
+      38.45208333284539,
+      35.800171111720566,
+      33.680758326905945,
+      31.920286981034717,
+      30.437909674903807,
+      29.178543800378893,
+      28.10064447823097,
+      27.17197118404025,
+      26.36714737885069,
+      25.665974623112437,
+      25.05221264279494,
+      24.512680952974574,
+      24.036589049732864,
+      23.615031442967805,
+      23.240602984299795,
+      22.907102950337865,
+      22.609305292596826,
+      22.342778699801045,
+      22.10374450961249,
+      21.888963633078372,
+      21.695645903542843,
+      21.521376894657855,
+      21.364058449015037,
+      21.22186004399482,
+      21.09317878143317,
+      20.97660628385102,
+      20.870901155788555,
+      20.774965955526348,
+      20.687827842768485,
+      20.6086222382354,
+      20.536578963712504,
+      20.47101043492054,
+      20.411301561321505,
+      20.35690107173228,
+      20.30731403611124,
+      20.262095395146083,
+      20.2208443423807,
+      20.18319943039585,
+      20.148834294266504,
+      20.117453903200868,
+      20.088791265741587,
+      20.06260452578126,
+      20.038674396468874,
+      20.016801887144553,
+      19.996806285222714,
+      19.97852336054066,
+      19.9618037643519,
+      19.94651159914914,
+      19.932523138745886,
+      19.919725680905422,
+      19.908016517145576,
+      19.8973020063772,
+      19.887496740755118,
+      19.878522793584366,
+      19.870309040393803,
+      19.862790545367794,
+      19.85590800626233,
+      19.84960725174676,
+      19.843838785805158
      ]
     }
    ]

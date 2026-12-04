@@ -19,7 +19,7 @@ export interface OxResult {
 export const SWEEP_ATPD_TO_STPD = 273.15 / (273.15 + 24);
 export const AMBIENT_FCO2 = 0.0004;
 export const DL_O2_NOMINAL = 0.55; // mL/min/mmHg — set by G1 calibration (ISO-7199-type inlet → 325 mL/min at 5 L/min)
-export const DL_CO2_NOMINAL = 40;  // mL/min/mmHg — CALIBRATION to ISO-type rated CO2 removal (~250 mL/min at 5 L/min blood, 5 L/min sweep; gives 239, −4.5 %). The Pulse paper value (14) belongs to its well-mixed gas model and gives 184 under crossflow gas topology.
+export const DL_CO2_NOMINAL = 40;  // mL/min/mmHg — CALIBRATION to ISO-type rated CO2 removal (~250 mL/min at 5 L/min blood, 5 L/min sweep; gives 230, −8.1 %). The Pulse paper value (14) belongs to its well-mixed gas model and gives 184 under crossflow gas topology.
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 export function solveOxygenator(inlet: OxInlet, s: OxSettings): OxResult {
