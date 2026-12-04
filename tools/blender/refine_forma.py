@@ -39,6 +39,7 @@ def mat(name):
             'steel': lambda: pbr('steel', (0.7, 0.72, 0.75), 0.3, 1),
             'steel_dark': lambda: pbr('steel_dark', (0.3, 0.32, 0.35), 0.42, 1),
             'rubber': lambda: pbr('rubber', (0.07, 0.075, 0.08), 0.88),
+            'led': lambda: pbr('led', (0.07, 0.07, 0.07), 0.4),
             'accent': lambda: pbr('accent', (0.16, 0.5, 0.64), 0.38, 0, 1, 0, 1.45, 0.6),
         }[name]()
     return MATS[name]
@@ -170,8 +171,24 @@ def clamp_handle():
     pin = cyl('pin', 0.0035, 0.02, 'steel', (0, 0, 0), segs=20)  # hinge pin along Blender Z (= tube axis)
     return join([o, pin], 'clamp_handle')
 
+def assemble(name, pieces):
+    """pieces: [(forma_file, material, bevel_m)] -> one joined mesh (multi-material GLB)."""
+    objs = []
+    for f, m, bv in pieces:
+        o = import_forma(f); set_mat(o, m); weld_bevel_smooth(o, bv, 2) if bv else weld_bevel_smooth(o, 0, 1); objs.append(o)
+    return join(objs, name)
+
+def transducer():
+    return assemble('transducer', [('tx_body', 'body_dark', 0.0004), ('tx_dome', 'clear', 0), ('tx_luer', 'accent', 0.0002), ('tx_cable', 'rubber', 0)])
+
+def flow_probe():
+    return assemble('flow_probe', [('fp_lower', 'accent', 0.0004), ('fp_upper', 'body_dark', 0.0004), ('fp_steel', 'steel', 0.0002), ('fp_led', 'led', 0), ('fp_cable', 'rubber', 0)])
+
+def bubble_detector():
+    return assemble('bubble_detector', [('bd_body', 'body_dark', 0.0004), ('bd_cover', 'accent', 0.0003), ('bd_lens', 'led', 0), ('bd_cable', 'rubber', 0)])
+
 PARTS = [('pump_cover', lambda: pump_cover()), ('impeller', lambda: impeller()), ('oxy_shell', lambda: oxy_shell()),
-         ('oxy_cap_top', lambda: oxy_cap(True)), ('oxy_cap_bottom', lambda: oxy_cap(False)), ('console_body', lambda: console_body()), ('connector', lambda: connector()), ('clamp_body', lambda: clamp_body()), ('clamp_handle', lambda: clamp_handle())]
+         ('oxy_cap_top', lambda: oxy_cap(True)), ('oxy_cap_bottom', lambda: oxy_cap(False)), ('console_body', lambda: console_body()), ('connector', lambda: connector()), ('clamp_body', lambda: clamp_body()), ('clamp_handle', lambda: clamp_handle()), ('transducer', lambda: transducer()), ('flow_probe', lambda: flow_probe()), ('bubble_detector', lambda: bubble_detector())]
 if __name__ == '__main__':
     only = [a for a in sys.argv if a in dict(PARTS)]
     for name, fn in PARTS:

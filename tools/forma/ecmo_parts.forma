@@ -67,3 +67,20 @@ clamp_jaw = box(30,28,4) | bevel(all, 1.0) | move(-8,0,12.6) | mat("steel", colo
 clamp_teeth = box(2.4,22,3) | array(4, (4.4,0,0)) | move(11,0,16.5) | mat("steel_dark", color=(0.3,0.32,0.35), roughness=0.42, metallic=1)
 lever = box(58,14,7) | bevel(all, 2.4) | move(29,0,0)
 clamp_handle = lever | add(cyl(8, 18, segs=40, axis=y)) | add(box(1.6,14.4,1.2) | array(9, (3.6,0,0)) | move(26,0,3.9)) | cut(cyl(3.4, 30, segs=24, axis=y)) | mat("body_dark", color=(0.15,0.17,0.19), roughness=0.48)
+
+# ---- sensors (iteration 4). Pressure transducer: dome axis +Z, luer stub tip z=30 (app offsets it -30 mm onto the tube).
+tx_body = box(30,30,22) | bevel(all, 5) | cut(box(32,1.4,2.4) | array(5, (0,0,3.6)) | move(0,15,-7.2)) | cut(box(32,1.4,2.4) | array(5, (0,0,3.6)) | move(0,-15,-7.2)) | add(cyl(4.6, 9, segs=32, axis=y) | move(0,17,0)) | mat("body_dark", color=(0.15,0.17,0.19), roughness=0.48)
+tx_dome = revolve([(0,10.5),(10.5,10.5),(10.5,15),(8,17.5),(0,18.5)], segs=48) | cut(cyl(3.2, 6, segs=24), at=(0,0,20)) | mat("clear", color=(0.92,0.97,1.0), alpha=0.35, roughness=0.05, transmission=0.9)
+tx_luer = (cyl(3.6, 14, segs=24) | move(0,0,23)) | add(cyl(6.8, 5, segs=36) | move(0,0,26.5)) | add(cyl(5.2, 2, segs=36) | move(0,0,29)) | mat("accent", color=(0.16,0.5,0.64), roughness=0.38)
+tx_cable = tube([(0,20,0),(0,30,-4),(8,50,-30),(14,70,-70)], r=2.2) | mat("rubber", color=(0.07,0.075,0.08), roughness=0.88)
+# Clamp-on flow probe: tube along X, hinge +Y, latch -Y, status lens on the -Y face.
+fp_lower = box(44,40,20) | bevel(all, 5) | move(0,0,-11) | cut(cyl(10.2, 60, segs=40, axis=x)) | mat("accent", color=(0.16,0.5,0.64), roughness=0.38)
+fp_upper = box(44,40,18) | bevel(all, 5) | move(0,0,11) | cut(cyl(10.2, 60, segs=40, axis=x)) | add(cyl(3.2, 12, segs=24, axis=x) | move(26,-6,16)) | mat("body_dark", color=(0.15,0.17,0.19), roughness=0.48)
+fp_steel = cyl(3, 46, segs=24, axis=x) | move(0,21,0) | add(box(10,3,8) | bevel(all,1) | move(0,-20.5,0)) | mat("steel", color=(0.7,0.72,0.75), roughness=0.3, metallic=1)
+fp_led = box(12,2,3) | move(12,-20.5,11) | mat("led", color=(0.1,0.1,0.1), roughness=0.4)
+fp_cable = tube([(26,-6,16),(40,-4,22),(55,8,0),(80,40,-60)], r=2.0) | mat("rubber", color=(0.07,0.075,0.08), roughness=0.88)
+# Clip-on bubble detector: tube along Z, back slit toward +Y; the app's status LED sits on the -Y (front) face.
+bd_body = box(36,34,44) | bevel(all, 5) | cut(cyl(10.2, 60, segs=40)) | cut(box(11,20,60) | move(0,10,0)) | mat("body_dark", color=(0.15,0.17,0.19), roughness=0.48)
+bd_cover = box(36,16,10) | bevel(all, 3) | move(0,9,17) | mat("accent", color=(0.16,0.5,0.64), roughness=0.38)
+bd_lens = box(6,2,6) | move(-12,-16.5,0) | add(box(6,2,6) | move(12,-16.5,0)) | mat("led", color=(0.1,0.1,0.1), roughness=0.4)
+bd_cable = tube([(0,17,-10),(0,30,-14),(6,50,-40),(12,70,-80)], r=2.0) | mat("rubber", color=(0.07,0.075,0.08), roughness=0.88)

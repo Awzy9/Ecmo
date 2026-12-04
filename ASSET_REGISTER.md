@@ -34,3 +34,12 @@ Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node
 | connector (+ties) | Forma → Blender | 58 mm in-line 3-barb connector, 8.8 mm bore, 2 cable-tie bands; 5 placed on the circuit curves (`Fitting` in Machine.tsx). Dimensions are assumptions (generic 3/8"-class). Mechanical only — shows no readings. |
 | clamp_body / clamp_handle | Forma → Blender | Ratchet-style tube clamp; lever hinge on the tube axis (bound to `clampDrain`/`clampReturn` control state). |
 | Tubing | Machine.tsx `Line` | 220 length × 32 radial segments, thinner clear wall so the SO₂-coloured blood reads deeper red. |
+
+### Iteration 4 — sensors and circuit routing
+| Part | Source | Notes |
+|---|---|---|
+| transducer (P1/P2/P3) | Forma → Blender | Grooved housing, clear diaphragm dome, luer-lock stub reaching the tubing, strain-relieved cable. Readings shown only via labels bound to `sim.latest.sensed`. |
+| flow_probe | Forma → Blender | Clamp-on clam-shell (tube along X), steel hinge + latch, status lens, cable. |
+| bubble_detector | Forma → Blender | Clip-on body with back slit, accent cover, two lens windows; the live status LED (`BubbleLed`, bound to the `bubble` alarm) now sits on the model's front face. |
+| Circuit paths | Machine.tsx | Re-routed (centripetal spline) with straight lead-ins at each port; minimum bend radius ≈ 44 / 35 / 46 mm (drain / pump→oxy / return) vs 19 mm tube OD (≈ 1.8–2.4× OD — tighter than the ≥3× OD usually advised for kink resistance; visual only, resistance is modelled separately). |
+| Camera | Scene.tsx | New "Sensors" preset. |

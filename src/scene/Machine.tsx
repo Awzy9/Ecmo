@@ -262,9 +262,9 @@ export function Machine() {
   const oxPos: [number, number, number] = [0.42, 1.18, 0.12], pumpPos: [number, number, number] = [-0.02, 1.28, 0.1];
   const cutOx = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.12), []), cutPump = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.125), []);
   // blood circuit paths
-  const drain = useMemo(() => new THREE.CatmullRomCurve3([V3(0.88, 1.06, 0.0), V3(0.8, 1.04, 0.12), V3(0.62, 0.99, 0.26), V3(0.32, 1.0, 0.27), V3(0.1, 1.12, 0.28), V3(-0.02, 1.27, 0.25), V3(-0.02, 1.28, 0.2), V3(-0.02, 1.28, 0.176)], false, 'catmullrom', 0.5), []);
-  const toOx = useMemo(() => new THREE.CatmullRomCurve3([V3(-0.02, 1.19, 0.114), V3(-0.02, 1.14, 0.2), V3(0.12, 1.04, 0.25), V3(0.3, 1.02, 0.3), V3(0.42, 1.063, 0.27), V3(0.42, 1.063, 0.21)], false, 'catmullrom', 0.5), []);
-  const ret = useMemo(() => new THREE.CatmullRomCurve3([V3(0.42, 1.297, 0.21), V3(0.42, 1.34, 0.28), V3(0.6, 1.44, 0.18), V3(0.8, 1.36, 0.1), V3(0.86, 1.1, 0.04), V3(0.88, 0.86, 0.0)], false, 'catmullrom', 0.5), []);
+  const drain = useMemo(() => new THREE.CatmullRomCurve3([V3(0.88, 1.06, 0.0), V3(0.8, 1.06, 0.0), V3(0.68, 1.05, 0.1), V3(0.55, 1.02, 0.22), V3(0.38, 1.0, 0.3), V3(0.2, 1.03, 0.34), V3(0.06, 1.12, 0.36), V3(-0.02, 1.24, 0.33), V3(-0.02, 1.28, 0.28), V3(-0.02, 1.28, 0.22), V3(-0.02, 1.28, 0.176)], false, 'centripetal'), []);
+  const toOx = useMemo(() => new THREE.CatmullRomCurve3([V3(-0.02, 1.19, 0.114), V3(-0.02, 1.12, 0.114), V3(0.01, 1.06, 0.2), V3(0.14, 1.03, 0.38), V3(0.32, 1.04, 0.46), V3(0.45, 1.05, 0.42), V3(0.45, 1.063, 0.33), V3(0.42, 1.063, 0.27), V3(0.42, 1.063, 0.21)], false, 'centripetal'), []);
+  const ret = useMemo(() => new THREE.CatmullRomCurve3([V3(0.42, 1.297, 0.21), V3(0.42, 1.3, 0.27), V3(0.47, 1.37, 0.35), V3(0.62, 1.45, 0.3), V3(0.76, 1.36, 0.16), V3(0.72, 1.2, 0.08), V3(0.7, 1.02, 0.03), V3(0.72, 0.92, 0.0), V3(0.78, 0.86, 0.0), V3(0.88, 0.86, 0.0)], false, 'centripetal'), []);
   const at = (c: THREE.CatmullRomCurve3, u: number) => ({ p: c.getPointAt(u), t: c.getTangentAt(u) });
   const dClamp = at(drain, 0.18), rClamp = at(ret, 0.86), p1 = at(drain, 0.82), p2 = at(toOx, 0.55), p3 = at(ret, 0.2), fp = at(ret, 0.52), bd = at(ret, 0.68);
   const ctl = sim.engine.getInputs().controls;
@@ -300,7 +300,7 @@ export function Machine() {
       {bar(p2.p, 'sensor-p2', (o) => `P2 ${fmt(o.sensed.preOxPressure, 0)}`)}
       {bar(p3.p, 'sensor-p3', (o) => `P3 ${fmt(o.sensed.postOxPressure, 0)}`)}
       <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
-      <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)}><Glb file="bubble_detector" mats={mats} /></group><BubbleLed mats={mats} /></Part>
+      <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)}><Glb file="bubble_detector" mats={mats} /><BubbleLed mats={mats} /></group></Part>
       <Clamp id="clamp-drain" at={dClamp.p} tangent={dClamp.t} closed={ctl.clampDrain} onToggle={() => sim.setControls({ clampDrain: !sim.engine.getInputs().controls.clampDrain })} mats={mats} />
       <Clamp id="clamp-return" at={rClamp.p} tangent={rClamp.t} closed={ctl.clampReturn} onToggle={() => sim.setControls({ clampReturn: !sim.engine.getInputs().controls.clampReturn })} mats={mats} />
     </group>

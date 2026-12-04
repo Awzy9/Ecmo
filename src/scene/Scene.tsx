@@ -11,6 +11,7 @@ export const CAMERAS: Record<string, { label: string; pos: [number, number, numb
   pump: { label: 'Pump head', pos: [0.0, 1.32, 0.62], target: [-0.02, 1.28, 0.1] },
   oxygenator: { label: 'Oxygenator', pos: [0.5, 1.22, 0.7], target: [0.42, 1.18, 0.12] },
   patient: { label: 'Access / vein', pos: [1.0, 1.0, 1.0], target: [1.07, 0.96, 0] },
+  sensors: { label: 'Sensors', pos: [1.0, 1.28, 0.62], target: [0.72, 1.2, 0.1] },
   blender: { label: 'Gas blender', pos: [-0.2, 0.85, 0.75], target: [-0.35, 0.73, 0.04] },
 };
 
