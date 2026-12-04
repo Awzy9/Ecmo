@@ -95,10 +95,10 @@ export function solveCircuit(cond: CircuitCondition): CircuitSolution {
   let lo = -12, hi = 14; // L/min physical search bracket
   let glo = g(lo), ghi = g(hi);
   if (glo < 0 && ghi < 0) { hi = lo; } // pump too weak even for max reverse flow (should not occur)
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 60; i++) {
     const mid = 0.5 * (lo + hi);
     if (g(mid) > 0) lo = mid; else hi = mid;
-    if (hi - lo < 1e-10) break;
+    if (hi - lo < 1e-11) break;
   }
   const q = 0.5 * (lo + hi);
   const pin = cond.pSite - drainSideDp(cond, q, mu);

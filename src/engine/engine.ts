@@ -48,7 +48,7 @@ const S = { cvO2: 0, cvCO2: 1, caO2: 2, caCO2: 3, nO2: 4, nCO2: 5, nN2: 6, preO2
 interface Ctx { hemo: HemoResult; sol: CircuitSolution; qp: number; qNet: number; reff: number }
 interface Forc { ccO2: number; ccCO2: number; jO2: number; jCO2: number; ox: OxResult | null; tOut: number }
 
-export interface EngineOptions { maxSubstep?: number; diffusionLimitedLung?: boolean }
+export interface EngineOptions { maxSubstep?: number; diffusionLimitedLung?: boolean; gasMixing?: 'crossflow' | 'wellMixed' }
 
 export class TransparentEngine implements PhysiologyEngine {
   readonly id = 'transparent';
@@ -58,6 +58,7 @@ export class TransparentEngine implements PhysiologyEngine {
   private inputs: EngineInputs;
   private maxSub: number;
   private diffLimited: boolean;
+  private gasMixing: 'crossflow' | 'wellMixed';
   private ack = new Set<string>();
   private flowHist: { t: number; q: number }[] = [];
   private lastCtx: Ctx | null = null;
@@ -69,6 +70,7 @@ export class TransparentEngine implements PhysiologyEngine {
     this.inputs = { controls: { ...DEFAULT_CONTROLS, ...controls }, lab: { ...HEALTHY_LAB, ...lab }, faults: { ...ZERO_FAULTS } };
     this.maxSub = opts.maxSubstep ?? 0.1;
     this.diffLimited = opts.diffusionLimitedLung ?? true;
+    this.gasMixing = opts.gasMixing ?? 'crossflow';
     this.initState();
   }
 
@@ -94,16 +96,17 @@ export class TransparentEngine implements PhysiologyEngine {
   /** Advance with coarse steps until the slow states stop changing (used by tests and 'reset'). */
   settle(maxSeconds = 3600) {
     const prev = this.maxSub, prevCache = this.cacheInterval;
-    this.cacheInterval = 2;
+    this.cacheInterval = 5;
     let last = this.snapshotKey();
-    for (let el = 0; el < maxSeconds; el += 20) {
-      this.maxSub = 1;
-      for (let k = 0; k < 20; k++) {
+    for (let el = 0; el < maxSeconds; el += 50) {
+      this.maxSub = 5;
+      for (let k = 0; k < 10; k++) {
         this.pinFast();
-        this.substep(1);
+        this.substep(5);
+        this.pinCircuit();
       }
       const now = this.snapshotKey();
-      if (now.every((v, i) => Math.abs(v - last[i]) < 1e-5 * (1 + Math.abs(v)))) break;
+      if (now.every((v, i) => Math.abs(v - last[i]) < 2e-6 * (1 + Math.abs(v)))) break;
       last = now;
     }
     this.maxSub = prev; this.cacheInterval = prevCache;
@@ -116,6 +119,18 @@ export class TransparentEngine implements PhysiologyEngine {
       const ctx = this.flowContext(this.y[S.omega], clamp(this.y[S.patency], 0, 1));
       const ptm = ctx.hemo.pSite - openEntryDp(geo, Math.max(ctx.qp, 0)) - EXTERNAL_PRESSURE;
       this.y[S.patency] = 0.5 * this.y[S.patency] + 0.5 * patencyTarget(ptm);
+    }
+  }
+  /** Quasi-steady circuit lags during settling: pre/ox/ret contents set to their algebraic steady state (fast states, τ ≈ 1–3 s). */
+  private pinCircuit() {
+    const y = this.y, ctx = this.flowContext(y[S.omega], clamp(y[S.patency], 0, 1)), f = this.lastForc;
+    if (ctx.qp <= 0.05 || !f) return;
+    const q10 = ctx.qp * 10;
+    for (let i = 0; i < 4; i++) {
+      const cdO2 = (1 - ctx.reff) * y[S.cvO2] + ctx.reff * y[S.retO2], cdCO2 = (1 - ctx.reff) * y[S.cvCO2] + ctx.reff * y[S.retCO2];
+      y[S.preO2] = cdO2; y[S.preCO2] = cdCO2;
+      y[S.oxO2] = cdO2 + f.jO2 / q10; y[S.oxCO2] = cdCO2 - f.jCO2 / q10;
+      y[S.retO2] = y[S.oxO2]; y[S.retCO2] = y[S.oxCO2];
     }
   }
   private snapshotKey() { return [this.y[S.cvO2], this.y[S.cvCO2], this.y[S.caO2], this.y[S.caCO2], this.y[S.Tb], this.y[S.nO2], this.y[S.nCO2]]; }
@@ -166,7 +181,11 @@ export class TransparentEngine implements PhysiologyEngine {
       const rBase = clamp(lab.recirculation + f.recirculation, 0, 0.95);
       // EQ-34: net drainage cannot exceed venous return at the drainage site → forced recirculation
       reff = qp > 1e-6 ? clamp(Math.max(rBase, 1 - hemo.co / qp), 0, 0.98) : 0;
-      qNet = Math.max(qp, 0) * (1 - reff);
+      // below 0.05 L/min the circuit is treated as stagnant everywhere (mixing AND compartments) so mass is conserved exactly
+      const qNext = qp > 0.05 ? qp * (1 - reff) : 0;
+      const done = Math.abs(qNext - qNet) < 1e-10;
+      qNet = qNext;
+      if (done && it > 0) break;
     }
     return { hemo, sol, qp, qNet, reff };
   }
@@ -271,7 +290,7 @@ export class TransparentEngine implements PhysiologyEngine {
     if (ctx0.qp > 0.05) {
       const { dlO2, dlCO2 } = this.oxParams();
       ox = solveOxygenator({ cO2: y[S.preO2], cCO2: y[S.preCO2], qLpm: ctx0.qp, params: this.bloodParams(tOut) },
-        { dlO2, dlCO2, sweepLpm: this.sweepEffective(), fdo2: this.inputs.controls.fdo2 });
+        { dlO2, dlCO2, sweepLpm: this.sweepEffective(), fdo2: this.inputs.controls.fdo2, gasMixing: this.gasMixing });
     }
     return { ccO2: cap.cO2, ccCO2: cap.cCO2, jO2: ox?.o2Transfer ?? 0, jCO2: ox?.co2Removal ?? 0, ox, tOut };
   }

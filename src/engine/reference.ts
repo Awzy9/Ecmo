@@ -63,11 +63,10 @@ export function referenceSteadyState(i: RefInput): RefOutput {
     const nO2 = ((i.co - qNet) * cvO2 + qNet * ret.cO2) / i.co, nCO2 = ((i.co - qNet) * cvCO2 + qNet * ret.cCO2) / i.co;
     const err = Math.abs(nO2 - cpaO2) + Math.abs(nCO2 - cpaCO2);
     cpaO2 += 0.7 * (nO2 - cpaO2); cpaCO2 += 0.7 * (nCO2 - cpaCO2);
-    if (err < 1e-11) {
-      const a = gasStateFromPartial(0, 0.5, p); void a;
+    {
       res = { caO2, caCO2, cvO2, cvCO2, retO2: ret.cO2, retCO2: ret.cCO2, memO2: ox.tO2, memCO2: ox.tCO2, lungO2: lung.tO2, lungCO2: lung.tCO2, alvPO2: lung.fO2 * pw, alvPCO2: lung.fCO2 * pw };
-      break;
     }
+    if (err < 1e-10) break;
   }
   return { cpaO2, cpaCO2, paO2: NaN, paCO2: NaN, pvO2: NaN, pvCO2: NaN, iterations: iters, ...res } as RefOutput;
 }
