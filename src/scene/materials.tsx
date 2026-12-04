@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { useMemo } from 'react';
+import { CONCEPT } from './concepts.ts';
 
 /** Shared PBR materials. Metalness is 0 or 1; roughness values follow real surface finishes. Names match the material names authored in tools/blender/build_assets.py. */
 export function useMaterials() {
@@ -10,7 +11,7 @@ export function useMaterials() {
       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
     })();
     const clear = new THREE.MeshPhysicalMaterial({ color: '#e6f0f6', metalness: 0, roughness: 0.04, transmission: 0.95, thickness: 0.004, ior: 1.49, transparent: true, side: THREE.DoubleSide, envMapIntensity: 1.2 });
-    return {
+    const m = {
       aluminium: new THREE.MeshStandardMaterial({ color: '#c3c9d0', metalness: 1, roughness: 0.38, roughnessMap: brushed }),
       steel: new THREE.MeshStandardMaterial({ color: '#b4bac1', metalness: 1, roughness: 0.3, roughnessMap: brushed }),
       steelDark: new THREE.MeshStandardMaterial({ color: '#4b5158', metalness: 1, roughness: 0.42 }),
@@ -31,6 +32,8 @@ export function useMaterials() {
       hole: new THREE.MeshStandardMaterial({ color: '#1a1214', roughness: 0.9 }),
       led: new THREE.MeshStandardMaterial({ color: '#111', emissive: '#20ff80', emissiveIntensity: 0.4, roughness: 0.4 }),
     };
+    if (CONCEPT) for (const [k, o] of Object.entries(CONCEPT.mats)) { const mt = (m as any)[k]; if (!mt || !o) continue; if (o.color) mt.color.set(o.color); if (o.roughness !== undefined) mt.roughness = o.roughness; if (o.clearcoat !== undefined && 'clearcoat' in mt) mt.clearcoat = o.clearcoat; if (o.opacity !== undefined) mt.opacity = o.opacity; }
+    return m;
   }, []);
 }
 export type Mats = ReturnType<typeof useMaterials>;

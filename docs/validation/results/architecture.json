@@ -1,0 +1,65 @@
+{
+ "results": [
+  {
+   "id": "A1",
+   "title": "Engine has no renderer/UI/DOM dependency (10 files scanned)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "CLAUDE.md rule 2; MASTER_PLAN Phase 1",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "A2",
+   "title": "Max relative difference of PaO2, PaCO2, flow after 30 s for 8, 30 and 120 Hz stepping (worst 4.12e-12 %)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 1 (fixed timestep, deterministic replay)",
+   "expected": "0",
+   "actual": "4.122e-14",
+   "errPct": null,
+   "tol": "±1.000e-3 ",
+   "pass": true
+  },
+  {
+   "id": "A3",
+   "title": "Two identical runs give bit-identical outputs",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 1",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "A4",
+   "title": "All material names in 23 GLB files map to MAT_KEY",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "CLAUDE.md asset workflow (material-name contract)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "A5",
+   "title": "Minimum bend radius 42.9 mm vs 3 x OD = 38.1 mm (drain 43, toOx 45, ret 46)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 1 asset contract; ASSET_REGISTER iteration 5",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  }
+ ],
+ "series": []
+}

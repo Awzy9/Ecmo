@@ -1,8 +1,10 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Environment, Lightformer, ContactShadows, MeshReflectorMaterial } from '@react-three/drei';
+import { OrbitControls, Environment, Lightformer, ContactShadows, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { TIERS, initialTier, lowerTier } from './quality.ts';
 import { Machine } from './Machine.tsx';
+import { CONCEPT } from './concepts.ts';
 import { useView, setView, useSim, SimCtx } from '../sim/context.tsx';
 
 export const CAMERAS: Record<string, { label: string; pos: [number, number, number]; target: [number, number, number] }> = {
@@ -28,16 +30,19 @@ function Rig() {
 }
 
 export function Scene() {
+  const [tier, setTier] = useState(initialTier);
+  const T = TIERS[tier];
   const sim = useSim(); // R3F renders in its own React root: context must be re-provided inside the Canvas
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.92, preserveDrawingBuffer: true }}
+    <Canvas shadows={T.shadows} dpr={T.dpr} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT?.exposure ?? 0.92, preserveDrawingBuffer: true }}
       onPointerMissed={() => setView({ selected: null })}>
       <SimCtx.Provider value={sim}>
-      <color attach="background" args={['#c9d3da']} />
-      <fog attach="fog" args={['#c9d3da', 7, 15]} />
-      <hemisphereLight args={['#f2f7fb', '#8b96a0', 0.9]} />
-      <directionalLight position={[2.5, 4, 3]} intensity={2.1} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2.5} shadow-camera-bottom={-0.5} shadow-bias={-0.0003} />
-      <directionalLight position={[-3, 2.5, -2]} intensity={0.7} color="#9ec5ff" />
+      <PerformanceMonitor onDecline={() => setTier(lowerTier)} flipflops={2} />
+      <color attach="background" args={[CONCEPT?.background ?? '#c9d3da']} />
+      <fog attach="fog" args={[CONCEPT?.background ?? '#c9d3da', CONCEPT?.fogNear ?? 7, CONCEPT?.fogFar ?? 15]} />
+      <hemisphereLight args={CONCEPT ? CONCEPT.hemi : ['#f2f7fb', '#8b96a0', 0.9]} />
+      <directionalLight position={[2.5, 4, 3]} intensity={CONCEPT?.key[1] ?? 2.1} color={CONCEPT?.key[0] ?? '#ffffff'} castShadow={T.shadows} shadow-mapSize={[T.shadowMap, T.shadowMap]} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2.5} shadow-camera-bottom={-0.5} shadow-bias={-0.0003} />
+      <directionalLight position={[-3, 2.5, -2]} intensity={CONCEPT?.fill[1] ?? 0.7} color={CONCEPT?.fill[0] ?? '#9ec5ff'} />
       {/* procedural studio environment: no external HDR download */}
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={3} position={[0, 4, 2]} scale={[6, 3, 1]} />
@@ -47,10 +52,10 @@ export function Scene() {
       </Environment>
       {/* training-laboratory room: polished resin floor (planar reflection of the actual machine), pale walls, wainscot band, ceiling light panels */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.3, 0, 0]}><circleGeometry args={[6, 96]} />
-        <MeshReflectorMaterial resolution={512} blur={[400, 120]} mixBlur={1} mixStrength={0.55} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color="#9aa6af" metalness={0.15} />
+        <MeshReflectorMaterial resolution={T.reflectorRes} blur={[400, 120]} mixBlur={1} mixStrength={T.reflector ? (CONCEPT?.floor.mix ?? 0.55) : 0} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color={CONCEPT?.floor.color ?? '#9aa6af'} metalness={CONCEPT?.floor.metalness ?? 0.15} />
       </mesh>
-      <mesh position={[0.3, 2.0, 0]}><cylinderGeometry args={[5.5, 5.5, 4, 64, 1, true]} /><meshStandardMaterial color="#e4eaee" roughness={0.85} side={THREE.BackSide} /></mesh>
-      <mesh position={[0.3, 0.55, 0]}><cylinderGeometry args={[5.45, 5.45, 1.1, 64, 1, true]} /><meshStandardMaterial color="#6f8ea3" roughness={0.6} side={THREE.BackSide} /></mesh>
+      <mesh position={[0.3, 2.0, 0]}><cylinderGeometry args={[5.5, 5.5, 4, 64, 1, true]} /><meshStandardMaterial color={CONCEPT?.wall ?? '#e4eaee'} roughness={0.85} side={THREE.BackSide} /></mesh>
+      {(!CONCEPT || CONCEPT.band) && <mesh position={[0.3, 0.55, 0]}><cylinderGeometry args={[5.45, 5.45, 1.1, 64, 1, true]} /><meshStandardMaterial color={CONCEPT?.band ?? '#6f8ea3'} roughness={0.6} side={THREE.BackSide} /></mesh>}
       <ContactShadows position={[0.3, 0.003, 0]} opacity={0.5} scale={5} blur={2.4} far={1.6} />
       <Machine />
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.25} maxDistance={6} maxPolarAngle={Math.PI * 0.52} target={CAMERAS.overview.target} />
