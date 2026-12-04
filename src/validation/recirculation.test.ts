@@ -1,7 +1,7 @@
 // Group R — mechanistic recirculation (EQ-80…84). Criteria were written before the numbers were inspected and are NOT tuned.
 // The recirculation constants are assumptions (CALIBRATION-PENDING); trends are the only claims validated here.
 import { describe, it, afterAll } from 'vitest';
-import { mechanisticRecirculation, CANNULATION_PRESETS, type CannulationSpec } from '../engine/recirculation.ts';
+import { mechanisticRecirculation, CANNULATION_PRESETS, RC0_CM, DRAIN_VEIN_FRACTION, type CannulationSpec } from '../engine/recirculation.ts';
 import { steady, rpmForFlow } from './helpers.ts';
 import { bool, inRange, addSeries, flush } from './harness.ts';
 
@@ -21,6 +21,22 @@ describe('R mechanistic recirculation', () => {
     bool({ id: 'R3', title: 'Recirculation falls as drain–return tip separation grows (5 L/min, CO 6)', cls: 'QUALITATIVE', unit: '', source: 'porcine study s40635-024-00636-5 (abstract: short vs long cannula distance); CFD Sci Rep 2022' }, mono(ds.map((d) => R(5, 6, { config: 'femoro-jugular', tipSeparationCm: d })), -1));
     bool({ id: 'R4', title: 'Dual-lumen (jet aimed at tricuspid) recirculates less than two-site femoro-jugular at 3.5 L/min, CO 5', cls: 'QUALITATIVE', unit: '', source: 'Patent text quoting 20–25 % (dual-lumen) vs 40–50 % (two-site) at 3.5 L/min — inventor claim, direction only', known: true, note: 'FAIL recorded honestly: with the current assumed constants the dual-lumen preset does not recirculate less than the two-site preset; constants not tuned.' }, R(3.5, 5, CANNULATION_PRESETS['dual-lumen']) < R(3.5, 5, FJ));
     addSeries({ id: 'fig-r1', title: 'Mechanistic recirculation vs pump flow (femoro-jugular preset; native venous return 4 / 6 / 8 L/min)', xLabel: 'pump flow (L/min)', yLabel: 'recirculation fraction', lines: [4, 6, 8].map((co) => ({ name: `CO ${co}`, x: flows, y: flows.map((q) => R(q, co)) })) });
+  });
+
+  it('R7 sensitivity of the recirculation fraction to the ASSUMED coefficients and inputs (femoro-jugular, 4.5 L/min, venous return 6 L/min)', () => {
+    // One-at-a-time variation. This ranks which assumptions dominate the prediction; it does not calibrate anything and no coefficient is changed.
+    const q = 4.5, co = 6, base = R(q, co);
+    const R2 = (o: Parameters<typeof mechanisticRecirculation>[3], qq = q, cc = co, c = FJ) => mechanisticRecirculation(qq, cc, c, o).fraction;
+    const rows: [string, number, number][] = [
+      ['capture radius RC0 (4 cm) ±50 %', R2({ rc0: RC0_CM * 0.5 }), R2({ rc0: RC0_CM * 1.5 })],
+      ['draining-vein share (0.65) ±0.15', R2({ veinFraction: DRAIN_VEIN_FRACTION['femoro-jugular'] - 0.15 }), R2({ veinFraction: DRAIN_VEIN_FRACTION['femoro-jugular'] + 0.15 })],
+      ['tip separation (10 cm) ±50 %', R(q, co, { ...FJ, tipSeparationCm: 5 }), R(q, co, { ...FJ, tipSeparationCm: 15 })],
+      ['pump flow (4.5 L/min) ±20 %', R(q * 0.8, co), R(q * 1.2, co)],
+      ['native venous return (6 L/min) ±33 %', R(q, co * 0.67), R(q, co * 1.33)],
+    ];
+    const span = rows.map(([n, a, b]) => ({ n, lo: Math.min(a, b), hi: Math.max(a, b), w: Math.abs(a - b) })).sort((x, y) => y.w - x.w);
+    addSeries({ id: 'fig-r7', title: `Recirculation sensitivity (one at a time; base ${(100 * base).toFixed(0)} %): range per assumption`, xLabel: 'rank (widest range first)', yLabel: 'recirculation fraction', lines: [{ name: 'low end', x: span.map((_, i) => i + 1), y: span.map((r) => r.lo), style: 'points' }, { name: 'high end', x: span.map((_, i) => i + 1), y: span.map((r) => r.hi), style: 'points' }, { name: 'baseline', x: [1, span.length], y: [base, base] }] });
+    bool({ id: 'R7', title: `Ranges (fraction): ${span.map((r) => `${r.n}: ${r.lo.toFixed(2)}–${r.hi.toFixed(2)}`).join('; ')}`, cls: 'QUALITATIVE', unit: '', source: 'sensitivity report (assumed coefficients; no calibration performed)' }, span.every((r) => Number.isFinite(r.lo) && Number.isFinite(r.hi)) && span[0].w > 0);
   });
 
   it('R5 mass conservation and bounds', () => {

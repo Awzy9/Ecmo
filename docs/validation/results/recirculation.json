@@ -51,6 +51,18 @@
    "pass": false
   },
   {
+   "id": "R7",
+   "title": "Ranges (fraction): native venous return (6 L/min) ±33 %: 0.07–0.33; tip separation (10 cm) ±50 %: 0.10–0.27; pump flow (4.5 L/min) ±20 %: 0.05–0.22; draining-vein share (0.65) ±0.15: 0.07–0.22; capture radius RC0 (4 cm) ±50 %: 0.09–0.17",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "sensitivity report (assumed coefficients; no calibration performed)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
    "id": "R5",
    "title": "0 ≤ R ≤ 0.95 and effective flow Q(1−R) ≤ native venous return over a 8×5×3 grid",
    "cls": "CONSERVE",
@@ -197,6 +209,61 @@
       0.0820849986238988,
       0.122639096152241,
       0.21453382793476714
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-r7",
+   "title": "Recirculation sensitivity (one at a time; base 11 %): range per assumption",
+   "xLabel": "rank (widest range first)",
+   "yLabel": "recirculation fraction",
+   "lines": [
+    {
+     "name": "low end",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "y": [
+      0.07170237674403068,
+      0.09653646569075296,
+      0.052534863929138774,
+      0.07170237674403068,
+      0.09240145510457053
+     ],
+     "style": "points"
+    },
+    {
+     "name": "high end",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "y": [
+      0.33174611320978076,
+      0.26777299479975697,
+      0.2216104223770841,
+      0.22397625316029568,
+      0.17259267812104703
+     ],
+     "style": "points"
+    },
+    {
+     "name": "baseline",
+     "x": [
+      1,
+      5
+     ],
+     "y": [
+      0.1127155201873043,
+      0.1127155201873043
      ]
     }
    ]

@@ -26,11 +26,13 @@ export const JET_DIVERSION: Record<CannulationConfig, number> = { 'femoro-jugula
 export interface RecirculationResult { fraction: number; directCapture: number; poolShare: number; drainFromVein: number }
 
 /** EQ-80…84. qp: pump flow (L/min); coVenous: native venous return to the RA (L/min). Returns R = recirculated / pump flow. */
-export function mechanisticRecirculation(qp: number, coVenous: number, c: CannulationSpec): RecirculationResult {
+/** `over` overrides the assumed coefficients for sensitivity analysis only (defaults = the documented assumptions; the engine never passes it). */
+export interface RecirculationOverrides { rc0?: number; veinFraction?: number; jetDiversion?: number }
+export function mechanisticRecirculation(qp: number, coVenous: number, c: CannulationSpec, over: RecirculationOverrides = {}): RecirculationResult {
   if (!(qp > 1e-6) || !(coVenous > 1e-6)) return { fraction: 0, directCapture: 0, poolShare: 0, drainFromVein: 0 };
-  const rc = RC0_CM * Math.sqrt(qp / 5);                                         // EQ-81 capture radius (cm)
-  const e = (1 - JET_DIVERSION[c.config]) * Math.exp(-Math.max(c.tipSeparationCm, 0) / rc);   // EQ-82 direct jet capture fraction
-  const qVein = DRAIN_VEIN_FRACTION[c.config] * coVenous;                       // native inflow through the draining vein
+  const rc = (over.rc0 ?? RC0_CM) * Math.sqrt(qp / 5);                                         // EQ-81 capture radius (cm)
+  const e = (1 - (over.jetDiversion ?? JET_DIVERSION[c.config])) * Math.exp(-Math.max(c.tipSeparationCm, 0) / rc);   // EQ-82 direct jet capture fraction
+  const qVein = (over.veinFraction ?? DRAIN_VEIN_FRACTION[c.config]) * coVenous;                       // native inflow through the draining vein
   const qDirect = e * qp;
   const demand = qp - qDirect;                                                   // flow still to be drained after the direct capture
   const fromVein = Math.min(qVein, demand);                                      // EQ-83 native blood drained first from the draining vein
