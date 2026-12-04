@@ -203,7 +203,9 @@ export class TransparentEngine implements PhysiologyEngine {
     const co = Math.max(hemo.co, 1e-6), co10 = co * 10;
     const { va, vv } = this.volumes();
     const mScale = this.metabolicScale(y[S.Tb]);
-    const vo2 = lab.vo2 * mScale, vco2 = lab.vco2 * mScale;
+    // Tissue O2 uptake becomes supply-limited when venous O2 content approaches zero (simplified; anaerobic metabolism/lactate NOT modelled, EQ-37b)
+    const supply = Math.min(1, Math.max(y[S.cvO2], 0) / 1.0);
+    const vo2 = lab.vo2 * mScale * supply, vco2 = lab.vco2 * mScale * (0.3 + 0.7 * supply);
     const s = lab.shunt;
     // mixed venous + ECMO return → pulmonary artery
     const cpaO2 = ((co - qNet) * y[S.cvO2] + qNet * y[S.retO2]) / co;

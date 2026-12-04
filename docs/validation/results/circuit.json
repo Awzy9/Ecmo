@@ -1,0 +1,177 @@
+{
+ "results": [
+  {
+   "id": "F1",
+   "title": "Shut-off ΔP / (ΔP(1 krpm)·ω²) − 1 over 1–5 krpm",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "Pump affinity laws (EQ-44)",
+   "expected": "0",
+   "actual": "0",
+   "errPct": null,
+   "tol": "±1.000e-6 ",
+   "pass": true
+  },
+  {
+   "id": "F2a",
+   "title": "Flow strictly increases with RPM (1000–5000)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "EQ-44 pump, EQ-41 tubing",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "F2b",
+   "title": "Pump ΔP equals circuit ΔP at the operating point (residual)",
+   "cls": "IDENT",
+   "unit": "mmHg",
+   "source": "EQ-44",
+   "expected": "0",
+   "actual": "6.129e-10",
+   "errPct": null,
+   "tol": "±1.000e-6 mmHg",
+   "pass": true
+  },
+  {
+   "id": "F3",
+   "title": "Reverse flow: slow pump + pReturn>pSite → q<0; slow pump + pSite>pReturn → q≥0; fast pump → q>0",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "pressure-balance physics",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "F4a",
+   "title": "24 Fr drainage cannula + limb resistance at 5 L/min",
+   "cls": "LITERATURE-EQ",
+   "unit": "mmHg·min/L",
+   "source": "Pulse VV-ECMO paper (Sci Rep 2026) Table 1; model parameters from Hagen–Poiseuille + minor-loss geometry, NOT fitted",
+   "expected": "8",
+   "actual": "11.23",
+   "errPct": 40.3709114020526,
+   "tol": "±40 % relative",
+   "pass": false
+  },
+  {
+   "id": "F5a",
+   "title": "Return-limb clamp at 3000 RPM: flow 0.0204 L/min < 0.05",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "occlusion physics",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "F5b",
+   "title": "Post-pump pressure rises with clamp (137 → 412 mmHg) towards the shut-off head (413)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "EQ-44",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "F6",
+   "title": "Flow ≤ waterfall limit·1.02 over 5 pump speeds (worst excess 36.1 %)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "Starling-resistor physics (EQ-48); experimental collapse model",
+   "expected": "true",
+   "actual": "false ",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": false
+  },
+  {
+   "id": "F7",
+   "title": "Patency oscillation amplitude: ample supply 0.000 (<0.05) vs starved drainage 0.000",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "ELSO VV guideline (chatter); simplified model EQ-49/50",
+   "note": "Experimental: amplitude only, no frequency claims.",
+   "known": false,
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "F8",
+   "title": "Pre-ox minus post-ox pressure − ΔP_ox(Q)",
+   "cls": "IDENT",
+   "unit": "mmHg",
+   "source": "EQ-43",
+   "expected": "0 … 1.000e-6",
+   "actual": "1.421e-14",
+   "errPct": -99.99999715782906,
+   "tol": "range",
+   "pass": true
+  }
+ ],
+ "series": [
+  {
+   "id": "fig-rpm-flow",
+   "title": "Circuit operating point: flow vs pump speed (24 Fr drain, 18 Fr return, Hb 12)",
+   "xLabel": "RPM",
+   "yLabel": "flow (L/min)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      1000,
+      1250,
+      1500,
+      1750,
+      2000,
+      2250,
+      2500,
+      2750,
+      3000,
+      3250,
+      3500,
+      3750,
+      4000,
+      4250,
+      4500,
+      4750,
+      5000
+     ],
+     "y": [
+      1.1215302567741219,
+      1.4794680402467293,
+      1.850642033275335,
+      2.2303740336835745,
+      2.6159263776100943,
+      3.005603189940075,
+      3.3983029237817846,
+      3.7932811491079974,
+      4.190017695520737,
+      4.58813862300326,
+      4.987368475931589,
+      5.387500010018584,
+      5.788374393275035,
+      6.189867899671981,
+      6.591882748641865,
+      6.994340662331297,
+      7.397178246765861
+     ]
+    }
+   ]
+  }
+ ]
+}
