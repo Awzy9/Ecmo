@@ -202,7 +202,7 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
       </Part>
       <Part id="touchscreen" position={[0, 0.07, 0.15]} rotation={[-0.2, 0, 0]}>
         <Glb file="screen_frame" mats={mats} />
-        <mesh position={[0, 0, 0.0155]} onClick={(e) => {
+        <mesh userData={{ touchPlane: true }} position={[0, 0, 0.0155]} onClick={(e) => {
           e.stopPropagation(); if (!e.uv) return;
           // touch devices: a tap from far away only frames the console (buttons are small at that distance); the next tap presses
           if (COARSE_POINTER && e.distance > 1.0) { setView({ camera: 'console', selected: 'touchscreen' }); return; }

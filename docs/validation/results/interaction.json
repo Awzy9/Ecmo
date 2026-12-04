@@ -131,6 +131,30 @@
    "errPct": null,
    "tol": "boolean",
    "pass": true
+  },
+  {
+   "id": "I12",
+   "title": "Alarm lifecycle: activation, acknowledgement, persistence, resolution, re-trigger",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 4 (console alarms); engine alarm list",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I13",
+   "title": "Validation tab and report generator both cover all 7 result files",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "Review request 8 (counts must match the report)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
   }
  ],
  "series": []

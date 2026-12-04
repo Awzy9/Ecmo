@@ -6,13 +6,18 @@ import { fmt } from '../format.ts';
 import { MACHINE_CONTROLS } from '../sim/machineKeys.ts';
 import { TOUR } from '../info/tour.ts';
 import { NODES, EDGES } from '../info/schematic.ts';
-import { PROBES, STATUS_LABEL, runProbe, direction, type Row } from '../info/causeEffect.ts';
+import { PROBES, STATUS_LABEL, direction, type Row } from '../info/causeEffect.ts';
+import { runProbeAsync } from '../info/probeClient.ts';
 import { INFO, STATUS_TEXT } from '../info/components.ts';
 import type { FaultKey } from '../engine/types.ts';
 import { CANNULATION_PRESETS, type CannulationConfig } from '../engine/recirculation.ts';
 import chem from '../../docs/validation/results/chemistry.json';
 import circ from '../../docs/validation/results/circuit.json';
 import syst from '../../docs/validation/results/system.json';
+import recirc from '../../docs/validation/results/recirculation.json';
+import oxy from '../../docs/validation/results/oxygen.json';
+import arch from '../../docs/validation/results/architecture.json';
+import inter from '../../docs/validation/results/interaction.json';
 
 function Slider({ label, value, min, max, step, unit, onChange, digits = 1, disabled = false, hint }: { label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void; digits?: number; disabled?: boolean; hint?: string }) {
   return (
@@ -140,7 +145,7 @@ function InspectTab() {
 }
 
 function ValidationTab() {
-  const all = [...(chem as any).results, ...(circ as any).results, ...(syst as any).results] as { id: string; title: string; cls: string; pass: boolean; known?: boolean; actual: string; expected: string; errPct: number | null }[];
+  const all = [chem, circ, syst, recirc, oxy, arch, inter].flatMap((f) => (f as any).results) as { id: string; title: string; cls: string; pass: boolean; known?: boolean; actual: string; expected: string; errPct: number | null }[];
   const np = all.filter((r) => r.pass).length, kf = all.filter((r) => !r.pass && r.known), cal = all.filter((r) => r.cls === 'CALIBRATION');
   return (
     <div className="pane">
@@ -158,7 +163,7 @@ function ValidationTab() {
 
 function WhatChanges() {
   const sim = useSim(); const [pid, setPid] = useState(PROBES[0].id); const [rows, setRows] = useState<Row[] | null>(null); const [busy, setBusy] = useState(false);
-  const run = () => { setBusy(true); setRows(null); window.setTimeout(() => { setRows(runProbe(sim.engine.getInputs(), PROBES.find((p) => p.id === pid)!)); setBusy(false); }, 40); }; // two steady-state solves block the UI for a few seconds: show the busy state first
+  const run = () => { setBusy(true); setRows(null); runProbeAsync(sim.engine.getInputs(), pid).then((r) => { setRows(r); setBusy(false); }, (err) => { if (!String(err).includes('superseded')) { setRows(null); setBusy(false); } }); }; // two steady-state solves run in a Web Worker so the 3D view and controls stay responsive
   return (
     <div>
       <h3>What changes in the model?</h3>

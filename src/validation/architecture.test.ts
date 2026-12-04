@@ -98,3 +98,17 @@ describe('A  part interface contract (Phase 3)', () => {
     bool({ id: 'A8', title: `Bounding boxes of ${files.length} GLB parts match the locked contract sizes`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 3 acceptance (part interface contract); regression lock of assumed dimensions' }, bad.length === 0, bad.join('; '));
   });
 });
+
+import { execSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+describe('A  production build contains no test-only interfaces', () => {
+  it('A9 a production build contains none of the window test hooks (__ecmo, __sim, __renderStats, __ecmoGL, __ecmoScene)', () => {
+    const out = 'dist-a9';
+    rmSync(out, { recursive: true, force: true });
+    execSync(`npx vite build --mode production --outDir ${out} --emptyOutDir`, { stdio: 'pipe', env: { ...process.env, NODE_ENV: 'production' } });
+    const hits: string[] = []; let files = 0;
+    const scan = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) scan(p); else if (/\.(js|html|css|map)$/.test(e.name)) { files++; const t = readFileSync(p, 'utf8'); for (const k of ['__ecmo', '__sim', '__renderStats', 'ghostStats', 'screenOfPart', 'TestBridge']) if (t.includes(k)) hits.push(`${e.name}:${k}`); } } };
+    scan(out); rmSync(out, { recursive: true, force: true });
+    bool({ id: 'A9', title: `Production bundle (${files} text files) contains no test-only window hooks`, cls: 'IDENT', unit: '', source: 'Review request 6: test interfaces must be excluded from production' }, hits.length === 0 && files > 0, hits.join(', '));
+  });
+});

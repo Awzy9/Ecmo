@@ -109,6 +109,18 @@
    "errPct": null,
    "tol": "boolean",
    "pass": true
+  },
+  {
+   "id": "A9",
+   "title": "Production bundle (4 text files) contains no test-only window hooks",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "Review request 6: test interfaces must be excluded from production",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
   }
  ],
  "series": []

@@ -8,8 +8,8 @@ Purpose: give an independent ECMO physician and a perfusionist what they need to
 ## Status of the evidence (read first)
 | Item | State |
 |---|---|
-| Software tests | 55/55 pass (circuit, chemistry, recirculation, system, architecture, interaction). |
-| Documented KNOWN FAILS (not hidden) | F4a drain resistance +40.4 % vs ±40 % (vs Pulse paper point estimate; independent check F4d within ±40 %); F6 smooth-collapse vs sharp waterfall bound; H5a/H5b PaO₂ vs Schmidt 2013 at nominal recirculation 0.10; H7 one of ten simulated patients below 90 % SaO₂ at flow/CO 65 %; A7 open shells in legacy GLB parts (visual only). |
+| Software tests | 61/61 vitest tests pass (120 recorded checks: 111 PASS, 9 KNOWN FAIL, 0 unexpected FAIL) and 16 Playwright browser tests (software GL, installed Chrome). Passing tests ≠ physiological accuracy. |
+| Documented KNOWN FAILS (9, not hidden) | F4a drain resistance +40.4 % vs ±40 % (Pulse paper point estimate; independent F4d within ±40 %); H5a/H5b PaO₂ vs Schmidt 2013 at nominal recirculation 0.10; H5m/H5n same comparison with mechanistic recirculation (out of sample); H7 one of ten simulated patients below 90 % SaO₂ at flow/CO 65 %; R4 dual-lumen vs two-site recirculation direction with assumed constants; R6b lowest recirculation 1.9 % vs a 2 % floor; A7 open shells in legacy GLB parts (visual only). |
 | Calibrated parameters | Membrane diffusing capacities D_L,O₂ 0.55 and D_L,CO₂ 40 mL/min/mmHg (calibrated to ISO-type rated transfer); everything calibrated is labelled CALIBRATION. |
 | Experimental | Venous access / collapse and mechanistic recirculation: qualitative only. |
 | Not modelled | Pulsatility, haemolysis, thrombus, cavitation, thermoregulation, VA-ECMO. |

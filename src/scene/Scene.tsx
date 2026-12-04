@@ -6,6 +6,7 @@ import { TIERS, initialTier, lowerTier, setCurrentTier } from './quality.ts';
 import { setTransmissionEnabled } from './materials.tsx';
 import { frameGoal } from './focusMode.ts';
 import { Machine } from './Machine.tsx';
+import { TestBridge } from './TestBridge.tsx';
 import { conceptFor } from './concepts.ts';
 import { useView, setView, useSim, SimCtx } from '../sim/context.tsx';
 
@@ -27,7 +28,7 @@ function Stats() {
     const a = acc.current; a.t += dt; a.n++; a.ms += dt * 1000;
     if (a.t < 1) return;
     const i = gl.info, st = { fps: +(a.n / a.t).toFixed(1), frameMs: +(a.ms / a.n).toFixed(1), calls: Math.round(i.render.calls / a.n), triangles: Math.round(i.render.triangles / a.n), geometries: i.memory.geometries, textures: i.memory.textures };
-    (window as any).__renderStats = st; (window as any).__ecmoGL = gl; (window as any).__ecmoScene = scene; if (ref.current) ref.current.textContent = `${st.fps} fps · ${st.frameMs} ms · ${st.calls} calls · ${(st.triangles / 1000).toFixed(0)}k tris · ${st.textures} tex`;
+    if (import.meta.env.DEV) { (window as any).__renderStats = st; (window as any).__ecmoGL = gl; (window as any).__ecmoScene = scene; } if (ref.current) ref.current.textContent = `${st.fps} fps · ${st.frameMs} ms · ${st.calls} calls · ${(st.triangles / 1000).toFixed(0)}k tris · ${st.textures} tex`;
     a.t = 0; a.n = 0; a.ms = 0; i.reset();
   });
   return null;
@@ -69,6 +70,7 @@ function Rig() {
   useEffect(() => { const c = CAMERAS[v.camera]; if (c) goal.current = { pos: new THREE.Vector3(...c.pos), target: new THREE.Vector3(...c.target) }; }, [v.camera]);
   useEffect(() => { if (v.focus && v.selected && controls) { const g = frameGoal(scene, v.selected, camera as THREE.PerspectiveCamera, controls.target); if (g) goal.current = g; } }, [v.focus, v.selected]);
   useFrame(() => {
+    if (import.meta.env.DEV) { const a = (window as any).__ecmo; if (a) a.cameraMoving = !!goal.current; }   // test readiness signal (dev only)
     if (!goal.current || !controls) return;
     camera.position.lerp(goal.current.pos, 0.08); controls.target.lerp(goal.current.target, 0.08); controls.update();
     if (camera.position.distanceTo(goal.current.pos) < 0.005) goal.current = null;
@@ -112,6 +114,7 @@ export function Scene() {
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.25} maxDistance={6} maxPolarAngle={Math.PI * 0.52} target={CAMERAS.overview.target} />
       <Rig />
       <ContextGuard />
+      {import.meta.env.DEV && <TestBridge />}
       {SHOW_STATS && <Stats />}
       </SimCtx.Provider>
     </Canvas>

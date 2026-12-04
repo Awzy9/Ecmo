@@ -79,7 +79,7 @@ export function App() {
     const q = new URLSearchParams(location.search); const cam = q.get('cam');
     setView({ ...(cam ? { camera: cam } : {}), explode: q.get('explode') === '1', cutaway: q.get('cutaway') === '1', selected: q.get('select') });
   }, []);
-  useEffect(() => { sim.start(); (window as any).__sim = sim; return () => sim.stop(); }, [sim]);
+  useEffect(() => { sim.start(); if (import.meta.env.DEV) (window as any).__ecmo = { ...((window as any).__ecmo ?? {}), sim, ready: (window as any).__ecmo?.ready ?? false }; return () => sim.stop(); }, [sim]);
   return (
     <SimCtx.Provider value={sim}>
       <div className={`app ${L.collapsed ? 'nopanel' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>

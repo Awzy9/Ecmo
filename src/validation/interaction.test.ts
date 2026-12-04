@@ -139,3 +139,36 @@ describe('I  right-atrium schematic data (Phase 5)', () => {
     bool({ id: 'I11', title: 'Right-atrium schematic data: null without the mechanistic model or flow; otherwise identical to EQ-80…84, radius ∝ √Q', cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 5; EQ-81/82/84' }, bad.length === 0, bad.join('; '));
   });
 });
+
+describe('I  alarm lifecycle (Phase 4)', () => {
+  it('I12 alarms activate, can be acknowledged, stay acknowledged while active, and clear on resolution (an acknowledgement does not outlive its condition)', () => {
+    const e = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 5 }, { rpm: 3000, sweepLpm: 3 }); e.settle();
+    const al = (id: string) => e.getOutputs().alarms.find((a) => a.id === id)!;
+    const bad: string[] = [];
+    if (al('bubble').active) bad.push('bubble active at baseline');
+    e.setFault('airInCircuit', 1); e.step(1);
+    if (!(al('bubble').active && !al('bubble').acknowledged && al('bubble').severity === 'critical')) bad.push('bubble not an unacknowledged critical alarm after the fault');
+    e.acknowledgeAlarms(); e.step(0.5);
+    if (!(al('bubble').active && al('bubble').acknowledged)) bad.push('acknowledgement not recorded');
+    e.step(30);
+    if (!(al('bubble').active && al('bubble').acknowledged)) bad.push('acknowledgement lost while the condition persists');
+    e.setControls({ sweepLpm: 0 }); e.step(1);
+    if (!(al('sweepLow').active && !al('sweepLow').acknowledged)) bad.push('a new alarm raised after an acknowledgement must start unacknowledged');
+    if (!al('bubble').acknowledged) bad.push('acknowledging one alarm set must not un-acknowledge the earlier one');
+    e.setFault('airInCircuit', 0); e.step(1);
+    if (al('bubble').active || al('bubble').acknowledged) bad.push('alarm or acknowledgement persists after resolution');
+    e.setFault('airInCircuit', 1); e.step(1);
+    if (!(al('bubble').active && !al('bubble').acknowledged)) bad.push('re-triggered alarm must be unacknowledged again');
+    bool({ id: 'I12', title: 'Alarm lifecycle: activation, acknowledgement, persistence, resolution, re-trigger', cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 4 (console alarms); engine alarm list' }, bad.length === 0, bad.join('; '));
+  });
+});
+
+import { readdirSync } from 'node:fs';
+describe('I  validation panel completeness', () => {
+  it('I13 the in-app Validation tab reads every results file the report generator reads (no partial counts)', () => {
+    const files = readdirSync('docs/validation/results').filter((f) => f.endsWith('.json'));
+    const panel = readFileSync('src/ui/Panels.tsx', 'utf8'), gen = readFileSync('scripts/validation-report.ts', 'utf8');
+    const missingPanel = files.filter((f) => !panel.includes(`results/${f}`)), missingGen = files.filter((f) => !gen.includes(f.replace(/\.json$/, '')));
+    bool({ id: 'I13', title: `Validation tab and report generator both cover all ${files.length} result files`, cls: 'IDENT', unit: '', source: 'Review request 8 (counts must match the report)' }, missingPanel.length === 0 && missingGen.length === 0, `panel misses: ${missingPanel.join(', ')}; generator misses: ${missingGen.join(', ')}`);
+  });
+});

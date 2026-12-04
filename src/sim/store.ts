@@ -52,6 +52,12 @@ export class SimController {
       if (this.latestTwin) { this.historyTwin.push(sampleOf(this.latestTwin, this.twinOff)); if (this.historyTwin.length > HIST) this.historyTwin.shift(); }
     }
   }
+  /** Advance model time by `seconds` immediately and deterministically (same fixed steps as the frame loop, no wall clock). Used by tests and by stepping tools. */
+  advance(seconds: number) {
+    let left = Math.max(seconds, 0);
+    while (left > 1e-9) { const dt = Math.min(left, 0.25); this.engine.step(dt); this.twin?.step(dt); left -= dt; this.latest = this.engine.getOutputs(); if (this.twin) this.latestTwin = this.twin.getOutputs(); this.push(); }
+    this.bump();
+  }
   setControls(c: Partial<MachineControls>) { this.engine.setControls(c); this.refresh(); }
   setLab(l: Partial<LabParameters>) { this.engine.setLab(l); this.refresh(); }
   setFault(k: FaultKey, v: number) { this.engine.setFault(k, v); this.refresh(); }
