@@ -1,0 +1,165 @@
+# VALIDATION.md — Acceptance criteria and validation status
+
+> **Status: criteria frozen *before* model implementation (commit `acceptance-criteria`).**
+> Criteria may only be changed with a dated entry in the *Amendment log* at the bottom,
+> stating why. Tolerances are never loosened silently to make a test pass.
+>
+> The generated results (actual vs expected, % error, graphs) are in
+> [`docs/validation/VALIDATION_REPORT.md`](docs/validation/VALIDATION_REPORT.md), produced by
+> `npm run validate`. **Passing software tests does not establish clinical accuracy.**
+> This model is NOT clinically validated and requires independent ECMO physician and perfusionist review
+> before any public release.
+
+## 0. Evidence classes (every test is tagged with one)
+
+| Class | Meaning | Can it support a claim of physiological validity? |
+|---|---|---|
+| **IDENT** | Mathematical identity / analytic solution / unit consistency | No – verifies implementation only |
+| **CONSERVE** | Conservation law (mass of O₂, CO₂, volume, energy) | No – verifies implementation only |
+| **LITERATURE-EQ** | Reproduces a published *equation* or table that the model is built on | Weak – circular by construction |
+| **TEXTBOOK** | Accepted textbook reference range (West, Nunn, Severinghaus tables) | Moderate – ranges, not individual data |
+| **INDEPENDENT-MODEL** | Agrees with a separately formulated published model (Joyce 2018, Zanella) or with a separately coded steady-state solver | Moderate – model-vs-model |
+| **EXPERIMENT/COHORT** | Compared with published experimental or clinical cohort data not used to set parameters | Strong (within data limits) |
+| **QUALITATIVE** | Direction / shape only (monotonic, saturating, oscillating) | Weak – flagged *experimental* in the UI |
+| **CALIBRATION** | A parameter is *set* from this datum. Reported but **never counted as validation** | None |
+
+## 1. Acceptance criteria
+
+IDs are stable. Tolerance justification follows each group.
+
+### A. Numerical identities and units (IDENT, tol 1e-9 relative unless noted)
+| ID | Criterion |
+|---|---|
+| A1 | Unit conversions (L/min↔m³/s, mmHg↔Pa, dyn·s·cm⁻⁵↔mmHg·min/L) round-trip within 1e-9 |
+| A2 | O₂ content equals 1.34·Hb·S + 0.0031·PO₂ for arbitrary inputs (1e-9) |
+| A3 | Hagen–Poiseuille tube ΔP equals analytic value (1e-9); doubling diameter reduces laminar ΔP by 16× |
+| A4 | Pump affinity laws: at homologous points Q∝N, ΔP∝N² (1e-6) |
+| A5 | Fick recirculation estimator returns the imposed recirculation fraction (1e-6) |
+| A6 | `contents → partial pressures → contents` round-trip error < 1e-6 mL/dL across the grid Hb 3–25, PO₂ 5–700, PCO₂ 5–150, T 25–42 °C |
+
+*Justification:* these test algebra, not biology; floating-point (double) error bounds make 1e-9 conservative.
+
+### B. Oxygen–haemoglobin dissociation (LITERATURE-EQ / TEXTBOOK)
+| ID | Expected | Tolerance | Source |
+|---|---|---|---|
+| B1 | P50 at pH 7.40, PCO₂ 40, 37 °C | 26.7 mmHg ± 0.6 | Severinghaus 1979; Nunn |
+| B2 | SO₂ at PO₂ 40 (standard) | 75 % ± 2 points | textbook (≈75 %) |
+| B3 | SO₂ at PO₂ 100 (standard) | 97.5 % ± 0.7 points | textbook |
+| B4 | Bohr coefficient ΔlogP50/ΔpH | −0.50 … −0.35 | literature range −0.40 … −0.48 |
+| B5 | Temperature coefficient of P50 | +4 … +7 % per °C | literature ≈ 5.7–6 %/°C |
+| B6 | Arterial O₂ content, Hb 15, PaO₂ 100, pH 7.4 | 19.5–20.5 mL/dL | textbook ≈ 20 |
+
+*Tolerance basis:* published scatter of P50 between laboratories is ±0.5–1 mmHg; saturation at the steep part ±2 points; coefficient ranges are the span of reported values.
+
+### C. CO₂ transport and acid–base (TEXTBOOK / LITERATURE-EQ)
+| ID | Expected | Tolerance |
+|---|---|---|
+| C1 | Henderson–Hasselbalch: HCO₃ 24 / PCO₂ 40 → pH | 7.40 ± 0.01 |
+| C2 | Whole-blood CO₂ content, arterial (PaCO₂ 40, SaO₂ 97 %, Hb 15, BE 0) | 46–50 mL/dL (textbook 48) |
+| C3 | Whole-blood CO₂ content, mixed venous (PvCO₂ 46, SvO₂ 75 %) | 50–54.5 mL/dL (textbook 52) |
+| C4 | Haldane effect: content drop when saturation goes 0.75→0.97 at fixed PCO₂ 46 | 1.5–4.5 mL/dL |
+| C5 | Acute respiratory acidosis: PCO₂ 40→80, BE 0 → pH | 7.05–7.15 (clinical rule ≈ 0.008 pH/mmHg) |
+| C6 | Acute respiratory acidosis: HCO₃ rise per +10 mmHg | 0.5–1.5 mmol/L |
+| C7 | Base excess is invariant to PCO₂ (BE 0 held while PCO₂ 20–120) | ± 0.05 mmol/L |
+| C8 | Van Slyke round trip pH↔BE | ± 1e-6 pH |
+
+### D. Native lung and whole body (steady state)
+| ID | Expected | Tolerance |
+|---|---|---|
+| D1 | Healthy adult (VO₂ 250, RQ 0.8, CO 5, Hb 15, V̇E 6, VD/VT 0.3, FiO₂ 0.21, shunt 2 %): PaO₂ | 85–100 mmHg |
+| D2 | same: PaCO₂ | 38–42 mmHg |
+| D3 | same: SvO₂ | 70–78 % |
+| D4 | same: pHa | 7.38–7.42 |
+| D5 | same: DO₂ (CO·CaO₂·10) | 900–1100 mL/min |
+| D6 | Alveolar gas equation vs. dynamic engine PAO₂ at steady state | ± 2 mmHg |
+| D7 | Shunt equation: with 100 % O₂, ΔPaO₂ per 10 % shunt | within ±15 % of the analytic shunt-equation value |
+| D8 | Independent Riley three-compartment steady-state solver (separately coded) vs. dynamic engine at 20 operating points: contents | ≤ 1 % relative; PCO₂ ≤ 0.5 mmHg |
+
+### E. Conservation (CONSERVE)
+| ID | Criterion |
+|---|---|
+| E1 | O₂ ledger: ∫(lung + membrane transfer) − ∫VO₂ − Δ(stores) = 0, relative to throughput ≤ 1e-6 (integrated with the same scheme) |
+| E2 | CO₂ ledger likewise ≤ 1e-6 |
+| E3 | Blood volume (patient + circuit) constant ≤ 1e-9 |
+| E4 | Energy: heat input from exchanger − body storage change − losses = 0 ≤ 1e-6 |
+
+### F. Circuit mechanics (IDENT / LITERATURE-EQ / EXPERIMENT)
+| ID | Criterion | Tolerance |
+|---|---|---|
+| F1 | Pump: shut-off pressure ∝ RPM² | 1e-6 |
+| F2 | Pump–circuit operating point: flow strictly increases with RPM; ΔP across circuit equals pump ΔP | residual < 1e-6 mmHg |
+| F3 | Reverse flow occurs below a threshold RPM only when outlet pressure exceeds inlet pressure | exact |
+| F4 | Cannula + limb + oxygenator effective resistances at 5 L/min vs. published 24 Fr drainage (8), 18 Fr return (22), oxygenator (10 mmHg·min/L) (Pulse VV-ECMO paper, Table 1) | ± 40 % (published values are single-device point estimates) |
+| F5 | Clamping return limb at 3000 RPM: post-pump pressure rises toward the shut-off pressure; flow → 0 | flow < 0.05 L/min |
+| F6 | Drainage collapse: sustained flow never exceeds the waterfall limit (P_site − P_ext)/R_entry by more than 2 % | 2 % |
+| F7 | Drainage collapse (QUALITATIVE): flow oscillation emerges when demanded flow exceeds supply and the vein-patency time constant is ≥ 0.2 s; is absent when supply ≥ 1.3×demand | boolean |
+| F8 | Pre-oxygenator pressure − post-oxygenator pressure = oxygenator ΔP(Q) | 1e-6 |
+
+*F4 tolerance:* single published devices, blood viscosity/Hct dependence ≈ ±15 %, cannula-size family spread ≈ ±25 %.
+
+### G. Membrane oxygenator gas transfer
+| ID | Criterion | Tolerance | Class |
+|---|---|---|---|
+| G1 | ISO 7199 condition (inlet SO₂ 65 %, Hb 12, PvCO₂ 45, FdO₂ 1.0, 5 L/min): O₂ transfer vs. rated 325 mL/min | ± 3 % | **CALIBRATION** |
+| G2 | Same: CO₂ transfer vs. rated 250 mL/min at sweep 5 L/min | ± 10 % | **CALIBRATION** |
+| G3 | O₂ transfer at 2 and 3.5 L/min follows blood-side-limited behaviour: outlet SO₂ ≥ 99 % at 2 L/min | boolean | QUALITATIVE |
+| G4 | CO₂ removal increases monotonically with sweep and saturates (d(VCO₂)/d(sweep) decreasing) | boolean | QUALITATIVE |
+| G5 | O₂ transfer nearly independent of sweep above 1 L/min (< 3 % change 2→10 L/min) | 3 % | QUALITATIVE (Schmidt 2013, Joyce 2018) |
+| G6 | Gas-side mass balance: O₂ lost by gas = O₂ gained by blood | 1e-6 | CONSERVE |
+
+### H. VV-ECMO system behaviour (INDEPENDENT-MODEL / EXPERIMENT)
+| ID | Criterion | Tolerance | Source |
+|---|---|---|---|
+| H1 | PaCO₂ vs. extracorporeal flow: change in PaCO₂ between 3 and 6 L/min is < 25 % of the change between 0.5 and 3 L/min (flat above ~2 L/min) | boolean | Joyce 2018 |
+| H2 | PaCO₂ increases monotonically with shunt fraction, with V̇CO₂ (linear, R² ≥ 0.99, V̇CO₂ 150–350), with recirculation; decreases monotonically with sweep | boolean | Joyce 2018 |
+| H3 | Changing Hb 8→14 or FdO₂ 0.5→1.0 changes PaCO₂ by < 3 mmHg | 3 mmHg | Joyce 2018 |
+| H4 | SaO₂ increases monotonically with ECMO flow; falls with recirculation | boolean | Joyce 2018; Schmidt 2013 |
+| H5 | **Schmidt 2013 flow-reduction protocol** (mean patient, Hb 8.0, flow 5.8→2.4 L/min): predicted ΔPaO₂ direction and magnitude vs. published 88 ± 24 → 45 ± 9 mmHg | each point within ±1 published SD, else reported as FAIL | EXPERIMENT |
+| H6 | Schmidt 2013 cohort (n = 10, published Hb, shunt, CI): predicted SaO₂, CaO₂, CvO₂ vs. published (Pulse paper Table 3) | cohort-mean absolute % error ≤ 15 % (CaO₂), ≤ 20 % (CvO₂), SaO₂ ≤ 5 points | EXPERIMENT (shunt derived from the same contents – circularity disclosed) |
+| H7 | Schmidt: with ECMO flow/CO > 60 %, SaO₂ > 90 % | boolean | Schmidt 2013 |
+| H8 | Fick-estimated recirculation (pre/post/venous saturations) equals imposed recirculation | 0.01 absolute | IDENT |
+
+*Tolerance basis:* published SDs of the cohort are 24 mmHg (PaO₂ at full flow) and 9 mmHg (40 % flow); a deterministic mean-patient model cannot be expected to fall inside a tighter band than the between-patient spread. Passing H5 with a mean patient does **not** validate individual-patient prediction.
+
+### I. Transient response (TEXTBOOK / QUALITATIVE)
+| ID | Expected | Tolerance |
+|---|---|---|
+| I1 | Apnoea without ECMO, normal baseline: PaCO₂ rise rate after the first minute | 3–6 mmHg/min (Farhi & Rahn 1955; Eger 1965) |
+| I2 | Pre-oxygenated apnoea (FAO₂ 0.85, healthy): SaO₂ falls to 90 % | 5–10 min (Benumof 1997) |
+| I3 | Step change in sweep: PaCO₂ approaches the new steady state monotonically (no overshoot), with time constant that matches the model's linearised eigenvalue | ± 10 % of eigenvalue-predicted τ (IDENT-like) |
+| I4 | Circuit transit delay: post-oxygenator change lags pump flow by V/Q | ± 0.1 s |
+
+### J. Numerical stability (IDENT)
+| ID | Criterion |
+|---|---|
+| J1 | Halving dt changes any reported state by < 0.1 % over a 600 s scenario (convergence); observed order ≥ 3 for RK4 on smooth scenarios |
+| J2 | Time acceleration ×1 … ×60 yields states within 0.5 % of ×1 at same model time |
+| J3 | No NaN/∞ and all physical bounds hold (contents ≥ 0, 0 ≤ SO₂ ≤ 1, pH ∈ [6.3, 8.0], RPM ≥ 0) across the extreme grid below |
+
+**Extreme grid (J3, K):** Hb 3–25 g/dL; CO 0.5–15 L/min; RPM 0–6000; sweep 0–15 L/min; FdO₂ 0.21–1; FiO₂ 0.21–1; shunt 0–1; V̇E 0–30; V̇O₂ 50–1000; recirc 0–0.8; blood volume 2–8 L; every clamp state; every fault. Outputs that leave the model's validated domain must be *flagged* (`outOfDomain`), never silently clipped.
+
+### K. Interactions between multiple variables
+| ID | Criterion |
+|---|---|
+| K1 | 3-way factorial (flow × sweep × shunt) – outputs finite, monotone in each factor holding others fixed |
+| K2 | Pairwise interactions with known sign: higher shunt increases sensitivity of PaCO₂ to sweep (Joyce Fig 5) |
+| K3 | Hypovolaemia (blood volume ↓) at fixed RPM lowers flow through the drainage-limit mechanism, not through any other path |
+
+### L. Measurement fidelity
+| ID | Criterion |
+|---|---|
+| L1 | Every number rendered by the UI is a field of `EngineOutputs`; fields that cannot be calculated carry `null` and render as "—" (never invented) |
+| L2 | A sensor fault changes only the *sensed* value and the alarm logic, never the physiological state |
+
+## 2. Known limitations declared in advance
+1. Single well-mixed arterial and venous pools; no regional perfusion until VA phase.
+2. Metabolic acid–base held constant (BE parameter); no renal/lactate dynamics.
+3. Venous collapse/chatter is a **simplified experimental** collapsible-tube relaxation model; flow-limitation concept is established, quantitative chatter frequencies are not validated.
+4. The pump characteristic is a *generic* quadratic family constrained by affinity laws and clinical operating ranges; it is not any manufacturer's curve.
+5. Oxygenator degradation is a parameter scaling (resistance, diffusing capacity), not a time-evolving fouling model.
+6. Bohr–Haldane coupling uses published algebraic fits, not a mechanistic red-cell model.
+
+## 3. Amendment log
+| Date | Change | Reason |
+|---|---|---|
+| 2026-12-04 | Initial freeze | — |
