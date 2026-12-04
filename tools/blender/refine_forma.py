@@ -256,7 +256,11 @@ def flow_probe():
 def bubble_detector():
     return assemble('bubble_detector', [('bd_body', 'body_dark', 0.0004), ('bd_cover', 'accent', 0.0003), ('bd_lens', 'led', 0), ('bd_cable', 'rubber', 0)])
 
-PARTS = [('pump_cover', lambda: pump_cover()), ('impeller', lambda: impeller()), ('oxy_shell', lambda: oxy_shell()),
+def tower_cabinet():
+    """Equipment tower under the console: bay for the gas-blender module, drawer face, vents. Origin at the cabinet centre (500 x 300 x 695 mm + 17.5 mm kick below)."""
+    return assemble('tower_cabinet', [('tower_body', 'body', 0.0015), ('tower_trim', 'accent', 0.0004), ('tower_kick', 'body_dark', 0.001)])
+
+PARTS = [('tower_cabinet', lambda: tower_cabinet()), ('pump_cover', lambda: pump_cover()), ('impeller', lambda: impeller()), ('oxy_shell', lambda: oxy_shell()),
          ('oxy_cap_top', lambda: oxy_cap(True)), ('oxy_cap_bottom', lambda: oxy_cap(False)), ('console_body', lambda: console_body()), ('connector', lambda: connector()), ('clamp_body', lambda: clamp_body()), ('clamp_handle', lambda: clamp_handle()), ('transducer', lambda: transducer()), ('flow_probe', lambda: flow_probe()), ('bubble_detector', lambda: bubble_detector())]
 if __name__ == '__main__':
     only = [a for a in sys.argv if a in dict(PARTS)]

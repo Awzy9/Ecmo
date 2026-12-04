@@ -1,5 +1,5 @@
 # ECMO 3D Lab — precision parts (Forma-Pipe, Z-up, authored in mm, exported in metres).
-# Source of truth for: pump_cover, impeller, oxy_shell, oxy_cap_top, console_body.
+# Source of truth for: pump_cover, impeller, oxy_shell, oxy_cap_top, console_body, tower (body/trim/kick), connector, clamp, sensors.
 # Run through the `forma` MCP (mcp__forma__eval) then mcp__forma__export each part to tools/forma/out_<name>.glb.
 # Conventions: rotational parts are authored about +Z (glTF +Y after import); machine front is -Y.
 # FORMA GOTCHAS: mat() only works inside a pipe; list indexing/concat unsupported; revolve() profiles must start ON the axis (r=0)
@@ -84,3 +84,16 @@ bd_body = box(36,34,44) | bevel(all, 5) | cut(cyl(10.2, 60, segs=40)) | cut(box(
 bd_cover = box(36,16,10) | bevel(all, 3) | move(0,9,17) | mat("accent", color=(0.16,0.5,0.64), roughness=0.38)
 bd_lens = box(6,2,6) | move(-12,-16.5,0) | add(box(6,2,6) | move(12,-16.5,0)) | mat("led", color=(0.1,0.1,0.1), roughness=0.4)
 bd_cable = tube([(0,17,-10),(0,30,-14),(6,50,-40),(12,70,-80)], r=2.0) | mat("rubber", color=(0.07,0.075,0.08), roughness=0.88)
+
+# ---- equipment tower (iteration 6): lower cabinet under the console so console, gas blender and base read as ONE workstation. 500 x 300 x 695 mm,
+# front bay 380 x 150 x 240 for the blender module (centre +40 mm), drawer-face recess, top vents, side louvres, rear cable channel; kick plinth below.
+# Placement (Machine.tsx): centre x -0.35, y 0.69, z -0.06 (kick bottom on the deck at y 0.325, top 17 mm inside the console plinth).
+cab = box(500,300,695) | bevel(all, 22)
+cab = cab | cut(box(380,152,240), at=(0,-76,40))
+cab = cab | cut(box(430,8,200), at=(0,-146,-215))
+cab = cab | cut(box(300,8,10) | array(4,(0,0,-24)), at=(0,-146,262))
+cab = cab | cut(box(8,170,10) | array(8,(0,0,-26)), at=(-250,0,-60)) | cut(box(8,170,10) | array(8,(0,0,-26)), at=(250,0,-60))
+cab = cab | cut(box(120,8,520), at=(0,148,10))
+tower_body = cab | mat("body", color=(0.9,0.92,0.93), roughness=0.4)
+tower_trim = box(300,14,18) | bevel(all,6) | move(0,-154,-112) | add(box(380,3,10) | move(0,-150.5,-70)) | mat("accent", color=(0.16,0.5,0.64), roughness=0.38)
+tower_kick = box(470,270,40) | bevel(all,8) | move(0,0,-345) | mat("body_dark", color=(0.15,0.17,0.19), roughness=0.48)

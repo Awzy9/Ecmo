@@ -79,3 +79,13 @@ Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node
 ## Oxygenator hollow-fibre internals (Phase 3) — decision: hybrid (ChatGPT consult)
 - Normal view: textured `oxy_core` stand-in only. Inspection views (cutaway or exploded): 1 500 instanced fibres (`InstancedMesh`, 6-sided, 0.96 mm Ø, 178 mm long, 9 deterministic concentric rings; 1 draw call, ≈36 k triangles per pass). Desktop target ≤ 50 k tris / ≤ 3 calls met; mobile target (≤ 15 k tris): the efficient tier draws 500 fibres (≈12 k tris, `FIBRES_BY_TIER` in `quality.ts`; balanced 900), verified by scene traversal; frame-rate on real devices is untested.
 - Scientific rules from the consult (checked against general hollow-fibre oxygenator design: sweep gas inside the fibre lumens, blood around the outside): fibre material stays a neutral colour; fibres are NOT coloured red/blue to imply oxygenation; blood colour/flow arrows must come from engine state; spatial gas concentrations are shown only if the engine computes them. Fibre count, diameter and spacing are illustrative and independent of the engine's membrane area and transfer coefficients (labelled illustrative; not CFD).
+
+## Equipment tower (iteration 6, Forma → Blender)
+| GLB | Origin | Dimensions / status |
+|---|---|---|
+| `tower_cabinet.glb` | Forma parts `tower_body` (cabinet with blender bay, drawer-face recess, top vents, side louvres, rear cable channel), `tower_trim` (handle bar and bay band, accent), `tower_kick` (dark kick plinth), joined and bevelled in Blender (`tower_cabinet()` in refine_forma.py); source in `tools/forma/ecmo_parts.forma` | Original generic design; every dimension is an **assumption** (cabinet 500 × 300 × 695 mm to match the console chassis width/depth, bay 380 × 150 × 240 mm around the 344 × 194 × 204 mm gas-blender module, 17.5 mm kick). Placed at centre (−0.35, 0.69, −0.06) m so the kick sits on the trolley deck (y 0.325) and the top is 17 mm inside the console plinth: console, blender and deck read as one workstation. Enclosure only: no internals modelled, no physiological numbers. Forma WT=ok NM=0 for all three parts. |
+
+## Boom arm and vessel stand (trolley.glb, assumptions)
+- Boom tube: Ø24 mm, from the tower side (x −0.10, y 0.19) to the oxygenator bracket pole (x 0.42, y 0.10) at z 0.95 m, with collar and plate fittings. Assumed dimensions; ties the pole to the tower so the workstation reads as one structure.
+- Vessel stand: flange + cup under the venous vessel at x 1.07 on the deck. Assumed dimensions; purely structural, carries no physiological number.
+Status: ASSUMPTION (generic geometry, no manufacturer reference).

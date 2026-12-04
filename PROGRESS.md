@@ -139,3 +139,9 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - Blur investigation: on a phone the tier is `efficient` whose pixel ratio was capped at 1 (then 1.25 in the script) while an iPhone has devicePixelRatio 3, so the canvas was drawn at 1–1.25× and upscaled; the PerformanceMonitor also dropped tiers outright. Now: tiers use a [1, 2] range, the canvas starts at 60 % of it (1.6 on an iPhone), the PerformanceMonitor moves the ratio with measured frame rate, and a tier is only dropped once the ratio is at its floor. `preserveDrawingBuffer` is now dev-only (it blocks buffer swapping on mobile GPUs). MSAA stays on.
 - Render cost vs pixel ratio, same scene, 226 draw calls / 448k triangles, median of 40 renders with a forced GPU sync (`__ecmo.bench`, dev only): AMD RX 7900 XT (hardware): dpr 1 → 1.5 ms, 2 → 1.6 ms, 3 → 1.8 ms (the scene is draw-call/vertex bound there, so this says nothing about phone fill rate). Software rasteriser (SwiftShader, a pessimistic per-pixel upper bound, not a phone GPU): dpr 1 → 202 ms, 1.5 → 244 (+21 %), 2 → 328 (+62 %), 3 → 491 (+143 %). **No phone GPU was measured**; frame rate, thermal and memory on a real iPhone remain untested, which is why the ratio is adaptive.
 - E2E: the first test timed out once (cold Vite start while my own preview server and browser tab were running); config/ready timeouts raised. 17/17 pass.
+
+## Hybrid workstation geometry (tower cabinet, boom, vessel stand)
+- Added Forma `tower_cabinet` (body/trim/kick) under the console so console, cabinet and blender bay read as one tower.
+- Added a boom arm linking the tower to the oxygenator pole and a stand under the vessel (trolley.glb via build_assets.py).
+- Physiology engine untouched. tsc, vite build, architecture tests (A4–A9) and 16/16 Playwright pass. E13/E16 now poll instead of reading once (they were timing-flaky under load, not geometry failures).
+- Not deployed or pushed.

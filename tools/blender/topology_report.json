@@ -54,6 +54,11 @@
   "nonManifoldEdges": 0,
   "verts": 6220
  },
+ "tower_cabinet": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 1912
+ },
  "transducer": {
   "boundaryEdges": 0,
   "nonManifoldEdges": 0,

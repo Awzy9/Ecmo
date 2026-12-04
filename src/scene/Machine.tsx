@@ -298,6 +298,8 @@ export function Machine() {
   return (
     <group ref={root}>
       <Part id="trolley"><Glb file="trolley" mats={mats} /></Part>
+      {/* equipment tower: gives console, gas blender and trolley deck one continuous cabinet (centre y 0.69: kick bottom on the deck at 0.325, top 17 mm inside the console plinth; bay centre y 0.73 holds the blender module) */}
+      <Part id="tower" position={[-0.35, 0.69, -0.06]}><Glb file="tower_cabinet" mats={mats} /></Part>
       <Console pos={[-0.35, 1.3, -0.06]} mats={mats} />
       <PumpHead pos={pumpPos} mats={mats} explode={ex} cut={cutPump} cutaway={v.cutaway} />
       <Oxygenator pos={oxPos} mats={mats} explode={ex} cut={cutOx} cutaway={v.cutaway} />

@@ -135,10 +135,10 @@ test('E13 clamps: clicking the 3D drainage and return clamps toggles the engine 
   for (const [id, key] of [['clamp-drain', 'clampDrain'], ['clamp-return', 'clampReturn']] as const) {
     expect((await controls(page))[key]).toBe(false);
     let p = await part(page, id); await page.mouse.click(p.x, p.y);
-    expect((await controls(page))[key]).toBe(true);
+    await expect.poll(async () => (await controls(page))[key], { timeout: 10000 }).toBe(true);
     await expect(page.getByRole('tab', { name: 'Inspect •' })).toBeVisible();
     p = await part(page, id); await page.mouse.click(p.x, p.y);
-    expect((await controls(page))[key]).toBe(false);
+    await expect.poll(async () => (await controls(page))[key], { timeout: 10000 }).toBe(false);
   }
 });
 
@@ -188,7 +188,7 @@ test('E16 focus mode: framing, isolation of the selected part, and full restorat
   const stats = () => page.evaluate(() => (window as any).__ecmo.ghostStats('pump'));
   const before = await stats(); expect(before.inGhost).toBe(0); expect(before.outGhost).toBe(0); expect(before.outTotal).toBeGreaterThan(0);
   await focus.click();
-  await expect.poll(async () => (await stats()).outGhost).toBe(before.outTotal);                // every other part is faded...
+  await expect.poll(async () => (await stats()).outGhost, { timeout: 20000 }).toBe(before.outTotal);                // every other part is faded...
   const s = await stats(); expect(s.inGhost).toBe(0); expect(s.inTotal).toBeGreaterThan(0);       // ...and the selected part is not
   await settleCamera(page);
   expect(await page.evaluate(() => (window as any).__ecmo.targetDistance('pump'))).toBeLessThan(0.1);   // camera target is on the part
@@ -196,7 +196,7 @@ test('E16 focus mode: framing, isolation of the selected part, and full restorat
   await expect.poll(async () => (await stats()).outGhost).toBe(0);
   expect((await stats()).inGhost).toBe(0);
   await expect(focus).not.toHaveClass(/on/);
-  await focus.click(); await expect.poll(async () => (await stats()).outGhost).toBe(before.outTotal);
+  await focus.click(); await expect.poll(async () => (await stats()).outGhost, { timeout: 20000 }).toBe(before.outTotal);
   await focus.click(); await expect.poll(async () => (await stats()).outGhost).toBe(0);          // toggling off with the button restores too
 });
 

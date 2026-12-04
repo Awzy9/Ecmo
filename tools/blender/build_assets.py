@@ -268,6 +268,10 @@ def trolley():
         o.append(cyl(f'hub{x}{y}', 0.02, 0.032, 'steel', (x, y, 0.05), (0, math.pi / 2, 0), 24))
     o.append(cyl('mast', 0.028, 1.3, 'steel', (-0.35, 0.23, 0.95), segs=48)); o.append(cyl('mastbase', 0.05, 0.03, 'steel', (-0.35, 0.23, 0.33), segs=48))
     o.append(cyl('bracket', 0.014, 1.2, 'steel', (0.42, 0.1, 0.9), segs=32)); o.append(cyl('post2', 0.014, 0.5, 'steel', (0.75, 0.28, 0.55), segs=32))
+    # workstation integration (iteration 6): boom arm from the equipment tower's side to the oxygenator bracket pole, and a stand under the recirculation vessel
+    o.append(tube('boom', [(-0.1, 0.19, 0.95), (0.42, 0.1, 0.95)], 0.012, 'steel')); o.append(cyl('boomcollar', 0.022, 0.045, 'steel_dark', (0.42, 0.1, 0.95), segs=32))
+    o.append(rbox('boomplate', (0.012, 0.07, 0.1), 'steel_dark', (-0.1, 0.19, 0.95), 0.003, 2))
+    o.append(cyl('vstand', 0.018, 0.37, 'steel', (1.07, 0.0, 0.51), segs=32)); o.append(cyl('vflange', 0.06, 0.012, 'steel_dark', (1.07, 0.0, 0.331), segs=40)); o.append(cyl('vcup', 0.056, 0.012, 'steel_dark', (1.07, 0.0, 0.684), segs=40))
     o.append(tube('pushbar', [(-0.4, -0.3, 0.45), (-0.4, -0.3, 0.7), (-0.4, 0.3, 0.7), (-0.4, 0.3, 0.45)], 0.014, 'steel'))
     return [join(o, 'trolley')]
 

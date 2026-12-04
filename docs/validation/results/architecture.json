@@ -38,7 +38,7 @@
   },
   {
    "id": "A4",
-   "title": "All material names in 23 GLB files map to MAT_KEY",
+   "title": "All material names in 24 GLB files map to MAT_KEY",
    "cls": "IDENT",
    "unit": "",
    "source": "CLAUDE.md asset workflow (material-name contract)",
@@ -62,7 +62,7 @@
   },
   {
    "id": "A6",
-   "title": "All 23 GLB parts are named in ASSET_REGISTER.md",
+   "title": "All 24 GLB parts are named in ASSET_REGISTER.md",
    "cls": "IDENT",
    "unit": "",
    "source": "MASTER_PLAN Phase 3 acceptance (source-or-assumption row per part)",
@@ -74,7 +74,7 @@
   },
   {
    "id": "A7b",
-   "title": "12 Blender-refined parts have no non-manifold or boundary edges (index-based, before glTF vertex splitting)",
+   "title": "13 Blender-refined parts have no non-manifold or boundary edges (index-based, before glTF vertex splitting)",
    "cls": "IDENT",
    "unit": "",
    "source": "MASTER_PLAN Phase 3 acceptance; tools/blender/topology_report.json written by refine_forma.py",
@@ -86,7 +86,7 @@
   },
   {
    "id": "A7",
-   "title": "Non-manifold edges after welding: pump_cover.glb:26, screen_frame.glb:4; parts with open boundaries (8/23): blender_unit.glb:216, cannula_drain.glb:184, cannula_return.glb:184, heater.glb:144, knob.glb:264, oxy_core.glb:1392, pump_base.glb:352, trolley.glb:24",
+   "title": "Non-manifold edges after welding: pump_cover.glb:26, screen_frame.glb:4; parts with open boundaries (8/24): blender_unit.glb:216, cannula_drain.glb:184, cannula_return.glb:184, heater.glb:144, knob.glb:264, oxy_core.glb:1392, pump_base.glb:352, trolley.glb:48",
    "cls": "IDENT",
    "unit": "",
    "source": "MASTER_PLAN Phase 3 acceptance (manifold, watertight GLBs)",
@@ -100,7 +100,7 @@
   },
   {
    "id": "A8",
-   "title": "Bounding boxes of 23 GLB parts match the locked contract sizes",
+   "title": "Bounding boxes of 24 GLB parts match the locked contract sizes",
    "cls": "IDENT",
    "unit": "",
    "source": "MASTER_PLAN Phase 3 acceptance (part interface contract); regression lock of assumed dimensions",
