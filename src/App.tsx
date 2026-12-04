@@ -75,7 +75,7 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
         <option value="labels">{v.labels ? 'Hide labels' : 'Show labels'}</option>
         <optgroup label="Appearance"><option value="a">Clinical lab</option><option value="b">Dark studio</option><option value="c">Teaching overlay</option></optgroup>
       </select>
-      <button className="btn" aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)}>{L.collapsed ? 'Panel' : 'Expand 3D'}</button>
+      <button className="btn" aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)}>{L.collapsed ? 'Exit operate' : 'Operate'}</button>
     </div>
   );
   return (
@@ -103,17 +103,6 @@ function TimeBar({ sim }: { sim: SimController }) {
     </div>
   );
 }
-/** Compact read-only live metrics; uses the same sensed values as the machine panel. */
-function MobileReadings({ sim }: { sim: SimController }) {
-  useSimVersion();
-  const o = sim.latest;
-  const metrics = [
-    ['Blood flow', fmt(o.sensed.flowLpm, 2), 'L/min'],
-    ['Pump speed', fmt(o.rpmActual, 0), 'rpm'],
-    ['Sweep setting', fmt(sim.engine.getInputs().controls.sweepLpm, 1), 'L/min'],
-  ];
-  return <div className="mobile-readings" aria-label="Live simulator readings">{metrics.map(([label, value, unit]) => <div className="reading" key={label}><span>{label}</span><strong>{value} <small>{unit}</small></strong></div>)}</div>;
-}
 export function App() {
   const sim = useMemo(() => new SimController(), []);
   useMachineKeyboard(sim); const L = useLayout(); const phone = usePhone(); const [bannerOpen, setBannerOpen] = useState(false);
@@ -124,9 +113,9 @@ export function App() {
   useEffect(() => { sim.start(); if (import.meta.env.DEV) (window as any).__ecmo = { ...((window as any).__ecmo ?? {}), sim, ready: (window as any).__ecmo?.ready ?? false }; return () => sim.stop(); }, [sim]);
   return (
     <SimCtx.Provider value={sim}>
-      <div className={`app ${L.collapsed ? 'nopanel' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>
+      <div className={`app ${L.collapsed ? 'nopanel' : ''} ${phone && L.collapsed ? 'operate' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>
         <div className={`banner ${bannerOpen ? 'open' : ''}`}><span className="mobile-brand">ECMO <span>3D LAB</span></span><b>Educational simulation only.</b><span className="b-short"> Fictional model · <b>not clinically validated</b>. <button className="linkbtn" onClick={() => setBannerOpen(!bannerOpen)} aria-expanded={bannerOpen}>{bannerOpen ? 'Less' : 'More'}</button></span><span className="b-long"> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</span></div>
-        <div className="stage"><Toolbar L={L} />{phone && <MobileReadings sim={sim} />}<div className="scene-viewport"><Scene /></div><TimeBar sim={sim} /></div>
+        <div className="stage"><Toolbar L={L} /><div className="scene-viewport"><Scene /></div><TimeBar sim={sim} /></div>
         {!L.collapsed && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}
         {!L.collapsed && <SidePanel />}
         {!phone && <Graphs />}

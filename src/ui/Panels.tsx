@@ -30,12 +30,25 @@ function Slider({ label, value, min, max, step, unit, onChange, digits = 1, disa
 }
 const KV = ({ rows }: { rows: [string, string][] }) => <div className="kv">{rows.map(([k, v]) => [<span key={k + 'k'}>{k}</span>, <span key={k + 'v'}>{v}</span>])}</div>;
 
+/** Large live measurement cards (phone). Every number is the same engine-derived sensed value the lists show. */
+function KpiCards({ all }: { all?: boolean }) {
+  const sim = useSim(); useSimVersion(); const o = sim.latest, s = o.sensed;
+  const cards: [string, string, string][] = [
+    ['Blood flow', fmt(s.flowLpm, 2), 'L/min'], ['Pump speed', fmt(o.rpmActual, 0), 'rpm'], ['P2 pre-oxygenator', fmt(s.preOxPressure, 0), 'mmHg'],
+    ['P1 drainage', fmt(s.drainagePressure, 0), 'mmHg'], ['Oxygenator ΔP', fmt(s.oxygenatorDp, 1), 'mmHg'], ['Post-ox PO₂', fmt(o.postOx.po2, 0), 'mmHg'],
+  ];
+  return <div className="kpi-grid" aria-label="Key live measurements">{(all ? cards : cards.slice(0, 3)).map(([l, v, u]) => <div className="kpi" key={l}><span>{l}</span><strong>{v}<small> {u}</small></strong></div>)}</div>;
+}
+function PeekCards() { return <div className="side-body peek"><KpiCards /></div>; }
+
 function MachineTab() {
+  const phone = usePhone();
   const sim = useSim(); useSimVersion(); const o = sim.latest, c = sim.engine.getInputs().controls, s = o.sensed;
   const focus = useView().focusCtl; const focusLabel = MACHINE_CONTROLS.find((x) => x.id === focus)?.label;
   const pc = (v: number | null) => (v == null ? '—' : (100 * v).toFixed(0) + ' %');
   return (
     <div className="pane">
+      {phone && <KpiCards all />}
       <h3>Controls (read-only)</h3>
       <KV rows={[['Pump speed', fmt(c.rpm, 0, 'rpm')], ['Sweep gas flow', fmt(c.sweepLpm, 1, 'L/min')], ['FdO₂', fmt(100 * c.fdo2, 0, '%')], ['Water temperature', fmt(c.waterTempC, 1, '°C')], ['Drainage clamp', c.clampDrain ? 'closed' : 'open'], ['Return clamp', c.clampReturn ? 'closed' : 'open']]} />
       <p className="note machine-instructions"><span className="touch-instructions">Select Console or tap a component to inspect and operate it. Pinch to zoom.</span><span className="keyboard-instructions">Settings are changed on the 3D machine: drag a knob (Shift = fine), use the console touchscreen, or click a clamp. Keyboard: <kbd>[</kbd> <kbd>]</kbd> choose a control ({focusLabel ?? 'none selected'}), <kbd>↑</kbd><kbd>↓</kbd> adjust (Shift = fine), <kbd>Space</kbd> toggles a clamp, <kbd>A</kbd> acknowledges alarms, <kbd>Esc</kbd> clears.</span></p>
@@ -285,18 +298,58 @@ export function usePhone(): boolean {
   useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
   return m;
 }
+type DrawerSnap = 'peek' | 'half' | 'full';
+const SNAP_DVH: Record<DrawerSnap, number> = { peek: 20, half: 38, full: 72 };
+type TabId = 'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid' | 'graphs';
+const HEADINGS: Record<TabId, string> = { machine: 'Live equipment readings', tour: 'Guided learning', inspect: 'Component inspection', lab: 'Physiology laboratory', graphs: 'Live trends', fault: 'Circuit abnormalities', valid: 'Scientific validation' };
+
+/** Draggable handle: drag up/down to resize the drawer (dvh), release snaps to peek / half / full; a tap cycles. */
+function DrawerHandle({ dvh, setDvh, snap, setSnap }: { dvh: number; setDvh: (n: number) => void; snap: DrawerSnap; setSnap: (s: DrawerSnap) => void }) {
+  const onDown = (e: React.PointerEvent) => {
+    e.preventDefault(); const y0 = e.clientY, h0 = dvh, vh = window.innerHeight / 100; let moved = false;
+    const move = (m: PointerEvent) => { if (Math.abs(m.clientY - y0) > 4) moved = true; setDvh(Math.min(SNAP_DVH.full, Math.max(SNAP_DVH.peek, h0 + (y0 - m.clientY) / vh))); };
+    const up = (m: PointerEvent) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      if (!moved) { setSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek'); return; }
+      const h = Math.min(SNAP_DVH.full, Math.max(SNAP_DVH.peek, h0 + (y0 - m.clientY) / vh));
+      const near = (Object.keys(SNAP_DVH) as DrawerSnap[]).reduce((best, k) => (Math.abs(SNAP_DVH[k] - h) < Math.abs(SNAP_DVH[best] - h) ? k : best), 'half' as DrawerSnap);
+      setSnap(near); setDvh(SNAP_DVH[near]);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  return <div className="drawer-handle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the information drawer" aria-valuenow={Math.round(dvh)} tabIndex={0} onPointerDown={onDown}
+    onKeyDown={(e) => { if (e.key === 'ArrowUp') setSnap(snap === 'peek' ? 'half' : 'full'); else if (e.key === 'ArrowDown') setSnap(snap === 'full' ? 'half' : 'peek'); }}><span /></div>;
+}
+
 export function SidePanel() {
   const phone = usePhone();
-  const [drawerExpanded, setDrawerExpanded] = useState(false);
-  const [tab, setTab] = useState<'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid' | 'graphs'>('machine'); const v = useView();
-  const t = v.selected && tab !== 'inspect' ? undefined : undefined; void t;
-  const Tab = ({ id, label }: { id: typeof tab; label: string }) => <button role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>;
-  return (
-    <div className={`side ${phone && drawerExpanded ? 'drawer-expanded' : ''}`}>
-      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" />{!phone && <><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" /></>}{phone && <Tab id="graphs" label="Graphs" />}</div>
-      {phone && <div className="drawer-heading"><span>{tab === 'machine' ? 'Live equipment readings' : tab === 'tour' ? 'Guided learning' : tab === 'inspect' ? 'Component inspection' : tab === 'lab' ? 'Physiology laboratory' : tab === 'graphs' ? 'Live trends' : tab === 'fault' ? 'Circuit abnormalities' : 'Scientific validation'}</span><button className="btn drawer-toggle" aria-label={drawerExpanded ? 'Collapse information drawer' : 'Expand information drawer'} aria-expanded={drawerExpanded} onClick={() => setDrawerExpanded(!drawerExpanded)}>{drawerExpanded ? 'Collapse' : 'Expand'}</button><select className="sel drawer-more" aria-label="More learning sections" value={tab === 'fault' || tab === 'valid' ? tab : ''} onChange={(e) => setTab(e.target.value as typeof tab)}><option value="" disabled>More</option><option value="fault">Faults</option><option value="valid">Validation</option></select></div>}
-      {tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}{tab === 'graphs' && phone && <div className="pane gpane"><Graphs /></div>}
+  const [snap, setSnapState] = useState<DrawerSnap>('half'); const [dvh, setDvh] = useState(SNAP_DVH.half);
+  const setSnap = (s: DrawerSnap) => { setSnapState(s); setDvh(SNAP_DVH[s]); };
+  const [tab, setTab] = useState<TabId>('machine'); const v = useView();
+  useEffect(() => { // the drawer height is shared with the grid (the stage fills the rest); cleared off-phone
+    const r = document.documentElement.style; if (phone) r.setProperty('--drawer', `${dvh}dvh`); else r.removeProperty('--drawer');
+    return () => { r.removeProperty("--drawer"); };
+  }, [phone, dvh]);
+  useEffect(() => { if (phone && v.selected) { setTab('inspect'); setSnapState((s) => (s === 'peek' ? 'half' : s)); setDvh((d) => (d < SNAP_DVH.half ? SNAP_DVH.half : d)); } }, [phone, v.selected]);
+  const Tab = ({ id, label }: { id: TabId; label: string }) => <button role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => { setTab(id); if (phone && snap === 'peek') setSnap('half'); }}>{label}</button>;
+  const moreOn = tab === 'graphs' || tab === 'fault' || tab === 'valid';
+  const nav = (
+    <div className="tabs" role="tablist" aria-label="Side panel">
+      <Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" />
+      {!phone && <><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" /></>}
+      {phone && <select className={`sel tab more-tab ${moreOn ? 'on' : ''}`} aria-label="More sections" value={moreOn ? tab : ''} onChange={(e) => { setTab(e.target.value as TabId); if (snap === 'peek') setSnap('half'); }}><option value="" disabled>More</option><option value="graphs">Graphs</option><option value="fault">Faults</option><option value="valid">Validation</option></select>}
     </div>
+  );
+  return (
+    <>
+      <div className={`side ${phone ? `snap-${snap}` : ''}`}>
+        {phone && <DrawerHandle dvh={dvh} setDvh={setDvh} snap={snap} setSnap={setSnap} />}
+        {!phone && nav}
+        {phone && <div className="drawer-heading"><span>{HEADINGS[tab]}</span><button className="btn drawer-toggle" aria-expanded={snap !== 'peek'} onClick={() => setSnap(snap === 'peek' ? 'half' : 'peek')}>{snap === 'peek' ? 'Open' : 'Minimise'}</button></div>}
+        {snap !== 'peek' || !phone ? <div className="side-body">{tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}{tab === 'graphs' && phone && <div className="pane gpane"><Graphs /></div>}</div> : <PeekCards />}
+      </div>
+      {phone && <nav className="bottom-nav" aria-label="Sections">{nav}</nav>}
+    </>
   );
 }
 export { setView };

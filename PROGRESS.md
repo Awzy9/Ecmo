@@ -145,3 +145,11 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - Added a boom arm linking the tower to the oxygenator pole and a stand under the vessel (trolley.glb via build_assets.py).
 - Physiology engine untouched. tsc, vite build, architecture tests (A4–A9) and 16/16 Playwright pass. E13/E16 now poll instead of reading once (they were timing-flaky under load, not geometry failures).
 - Not deployed or pushed.
+
+## Mobile redesign pass 2 (presentation only)
+- Persistent bottom navigation (Machine / Tour / Inspect / Physiology / More→Graphs, Faults, Validation).
+- Draggable drawer handle with peek / half / full snaps (tap cycles; arrow keys work); stage resizes with it.
+- Large live KPI cards (flow, rpm, P1, P2, ΔP, post-ox PO₂) from engine-sensed values; peek shows three.
+- Selecting a component opens Inspect and raises the drawer from peek.
+- Operate mode (hides drawer and nav; a compact educational disclaimer stays visible).
+- Not yet: real-device test, label de-overlap beyond the existing default-off toggle, ChatGPT review of mockups.
