@@ -23,5 +23,13 @@ Exclusively **educational**. Fictional physiology. Generic (non-proprietary) mac
 - Ad-hoc scripts: `node --experimental-strip-types file.ts` (imports use `.ts` extensions).
 - `?cam=pump&explode=1&cutaway=1&select=oxygenator` deep-links a view (used for screenshots).
 
+## 3D asset workflow (Forma + Blender) — follow for ANY visual/3D change
+Project skills in `.claude/skills/`: **ecmo-forma-modeling**, **ecmo-blender-refinement**, **ecmo-visual-qa** — invoke them before touching geometry, materials, lighting or scene code.
+- **Forma (`forma` MCP)** = precision mechanical geometry (pump housing/impeller, oxygenator, console chassis, connectors). Source of truth: `tools/forma/ecmo_parts.forma` → `tools/forma/out_*.glb` (committed).
+- **Blender (headless 5.3, or `blender` MCP when connected)** = bevels, normals, PBR materials, detail, mesh budget, GLB export: `tools/blender/refine_forma.py` (+ legacy `build_assets.py`, `render_previews.py`). One command: `node tools/build-assets.mjs`.
+- Material *names* in GLBs map to runtime materials via `MAT_KEY` in `src/scene/materials.tsx`. Keep the part interface contract (origins, axes, radii) so `Machine.tsx` animation/placement stays valid; geometry never carries physiological numbers — all readings come from `sim.latest`.
+- Visual QA before reporting done: `tsc --noEmit`, `vite build`, run the app (`.claude/launch.json` → `ecmo-dev`), screenshot Overview/Pump/Oxygenator/Console, record in `docs/screenshots/`.
+- Geometry is generic and original (no manufacturer shapes/branding); new dimensions are assumptions → `ASSET_REGISTER.md`. VV-ECMO only until the validation gate in rule 5 is met.
+
 ## Conventions
 Equation IDs `EQ-xx` in code comments map to the registers. Any new coefficient needs a register row (source or assumption + status). Commit on branch `claude/ecmo-3d-learning-lab-m93z8k`; no PRs unless asked.

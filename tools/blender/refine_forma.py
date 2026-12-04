@@ -1,0 +1,157 @@
+"""Blender stage of the Forma -> Blender -> GLB pipeline.
+Run (after tools/blender/build_assets.py):  blender -b -P tools/blender/refine_forma.py
+Imports the precision meshes exported by Forma (tools/forma/out_<part>.glb, metres, Z-up), then in Blender:
+  * welds, bevels hard edges (catches light like real moulded plastic), auto-smooths normals
+  * assigns named PBR materials (names are mapped to app materials by src/scene/materials.tsx MAT_KEY)
+  * adds secondary detail Forma does not model (screw heads, rubber feet, hose-barb ribs, fibre-ring grooves)
+  * builds oxy_cap_bottom as the Z-mirror of oxy_cap_top
+  * exports GLB (Y-up) into public/models, same file names the app already loads.
+Interfaces (origins, axes, radii) match the parts they replace, so Machine.tsx placement/animation is unchanged."""
+import bpy, bmesh, math, os, sys
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+FORMA = os.path.join(ROOT, 'tools', 'forma')
+OUT = os.path.join(ROOT, 'public', 'models')
+os.makedirs(OUT, exist_ok=True)
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def pbr(name, color, rough=0.5, metal=0.0, alpha=1.0, trans=0.0, ior=1.45, coat=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    b.inputs['Alpha'].default_value = alpha; b.inputs['IOR'].default_value = ior
+    for k, v in (('Transmission Weight', trans), ('Coat Weight', coat)):
+        if k in b.inputs: b.inputs[k].default_value = v
+    return m
+
+MATS = {}
+def mat(name):
+    if name not in MATS:
+        MATS[name] = {
+            'clear': lambda: pbr('clear', (0.92, 0.97, 1.0), 0.04, 0, 0.35, 0.9, 1.49),
+            'clear_dense': lambda: pbr('clear_dense', (0.86, 0.91, 0.94), 0.1, 0, 0.55, 0.8, 1.49),
+            'body': lambda: pbr('body', (0.9, 0.92, 0.93), 0.4, 0, 1, 0, 1.45, 0.4),
+            'body_dark': lambda: pbr('body_dark', (0.15, 0.17, 0.19), 0.48, 0, 1, 0, 1.45, 0.25),
+            'impeller': lambda: pbr('impeller', (0.93, 0.95, 0.96), 0.28, 0, 1, 0, 1.45, 0.4),
+            'steel': lambda: pbr('steel', (0.7, 0.72, 0.75), 0.3, 1),
+            'steel_dark': lambda: pbr('steel_dark', (0.3, 0.32, 0.35), 0.42, 1),
+            'rubber': lambda: pbr('rubber', (0.07, 0.075, 0.08), 0.88),
+            'accent': lambda: pbr('accent', (0.16, 0.5, 0.64), 0.38, 0, 1, 0, 1.45, 0.6),
+        }[name]()
+    return MATS[name]
+
+def import_forma(part):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(FORMA, f'out_{part}.glb'))
+    objs = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+    for o in bpy.data.objects:  # drop empties / parents introduced by the importer, keep world transforms
+        if o.type == 'EMPTY': pass
+    for o in objs:
+        o.parent = None
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1: bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return o
+
+def set_mat(o, name):
+    o.data.materials.clear(); o.data.materials.append(mat(name))
+
+def weld_bevel_smooth(o, bevel=0.0004, segs=2, angle=35, weld=1e-5):
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=weld)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(o.data); bm.free()
+    if bevel > 0:
+        md = o.modifiers.new('bevel', 'BEVEL'); md.width = bevel; md.segments = segs; md.limit_method = 'ANGLE'; md.angle_limit = math.radians(angle)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=md.name)
+    for p in o.data.polygons: p.use_smooth = True
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    try: bpy.ops.object.shade_auto_smooth(angle=math.radians(angle))
+    except Exception as e: print('autosmooth', e)
+    o.select_set(False)
+
+def cyl(name, r, h, m, loc, rot=(0, 0, 0), segs=24):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=segs, location=loc, rotation=rot)
+    o = bpy.context.active_object; o.name = name; set_mat(o, m)
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+def join(objs, name):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = name
+    o.data.name = name
+    return o
+
+def export(o, fname):
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, fname + '.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
+                              export_materials='EXPORT', export_cameras=False, export_lights=False)
+    print('exported', fname, len(o.data.polygons), 'polys')
+
+# ------------------------------------------------------------------ parts
+def pump_cover():
+    o = import_forma('pump_cover'); set_mat(o, 'clear'); weld_bevel_smooth(o, 0.0005, 2)
+    extras = [o]
+    R = 0.059
+    for i in range(6):  # flange screw heads (Blender-authored detail)
+        a = 2 * math.pi * (i + 0.5) / 6
+        extras.append(cyl(f'screw{i}', 0.0032, 0.0022, 'steel', (R * 0.965 * math.cos(a), R * 0.965 * math.sin(a), 0.0086), segs=16))
+    for k in range(3):  # hose-barb ribs on inlet and outlet (mould lines)
+        extras.append(cyl(f'ribin{k}', 0.0138, 0.0014, 'clear_dense', (0, 0, 0.050 + k * 0.0045), segs=40))
+        extras.append(cyl(f'ribout{k}', 0.0128, 0.0014, 'clear_dense', (0, -0.068 - k * 0.0045, 0.014), (math.pi / 2, 0, 0), 40))
+    return join(extras, 'pump_cover')
+
+def impeller():
+    o = import_forma('impeller'); set_mat(o, 'impeller'); weld_bevel_smooth(o, 0.0003, 2, 30)
+    extras = [o]
+    extras.append(cyl('hubcap', 0.0045, 0.002, 'steel', (0, 0, 0.026), segs=24))
+    return join(extras, 'impeller')
+
+def oxy_shell():
+    o = import_forma('oxy_shell'); set_mat(o, 'clear'); weld_bevel_smooth(o, 0.0004, 2)
+    ex = [o]
+    for sgn in (-1, 1):  # steel water-port sleeves
+        ex.append(cyl(f'sleeve{sgn}', 0.0072, 0.01, 'steel', (0.0715, 0, sgn * 0.085), (0, math.pi / 2, 0), 28))
+    return join(ex, 'oxy_shell')
+
+def oxy_cap(top):
+    o = import_forma('oxy_cap'); set_mat(o, 'body'); weld_bevel_smooth(o, 0.0006, 2)
+    ex = [o]
+    # accent collar on the blood port + gas-port sleeve (Blender detail); placed for the +Z cap
+    ex.append(cyl('collar', 0.0085, 0.006, 'accent', (0, -0.062, 0.017), (math.pi / 2, 0, 0), 32))
+    ex.append(cyl('gascollar', 0.0085, 0.004, 'accent', (0, 0, 0.0385), segs=32))
+    o = join(ex, 'oxy_cap_top' if top else 'oxy_cap_bottom')
+    if not top:
+        o.scale.z = -1; bpy.context.view_layer.objects.active = o; o.select_set(True)
+        bpy.ops.object.transform_apply(scale=True)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.flip_normals(); bpy.ops.object.mode_set(mode='OBJECT')
+    return o
+
+def console_body():
+    o = import_forma('console_body'); set_mat(o, 'body'); weld_bevel_smooth(o, 0.0015, 3, 30)
+    ex = [o]
+    # plinth to dark finish: separate lower dark band + rubber feet + front panel screws (Blender detail)
+    for sx in (-0.2, 0.2):
+        for sy in (-0.1, 0.1):
+            ex.append(cyl(f'foot{sx}{sy}', 0.016, 0.008, 'rubber', (sx, sy, -0.284), segs=24))
+    for sx in (-0.235, 0.235):
+        for sz in (0.2, -0.2):
+            ex.append(cyl(f'scr{sx}{sz}', 0.004, 0.002, 'steel', (sx, -0.1513, sz), (math.pi / 2, 0, 0), 16))
+    return join(ex, 'console_body')
+
+PARTS = [('pump_cover', lambda: pump_cover()), ('impeller', lambda: impeller()), ('oxy_shell', lambda: oxy_shell()),
+         ('oxy_cap_top', lambda: oxy_cap(True)), ('oxy_cap_bottom', lambda: oxy_cap(False)), ('console_body', lambda: console_body())]
+if __name__ == '__main__':
+    only = [a for a in sys.argv if a in dict(PARTS)]
+    for name, fn in PARTS:
+        if only and name not in only: continue
+        reset(); MATS.clear(); export(fn(), name)

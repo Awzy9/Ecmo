@@ -33,3 +33,7 @@
 
 ## Known limitations of the app
 Procedural geometry is detailed but not Blender-authored; the 20× speed is limited by main-thread compute; physiology presets are parameter sets, not cases; alarm thresholds are educational defaults; No randomness is used anywhere in the model or visuals.
+
+## Iteration 2 (2026-12-04) — Forma + Blender visual upgrade (VV-ECMO assembly only)
+Done: Forma-authored pump housing, impeller, oxygenator housing/caps, console chassis; Blender refinement stage (bevels, normals, materials, detail) and automated pipeline (`tools/build-assets.mjs`); project skills in `.claude/skills/` and CLAUDE.md workflow; new lab environment (reflective floor, walls) and richer tubing material. App type-checks, builds, and was inspected in the browser pane (Overview, Console, Pump, Oxygenator).
+Not done / honest limits: the `blender` MCP could not connect (outdated addon, Blender not running) so the Blender stage ran **headless**; Forma export is driven through the MCP (not scriptable from CI) — the committed `tools/forma/out_*.glb` are the pipeline inputs; connectors/clamps/transducers/trolley/heater/blender unit are still the earlier bpy parts; tubing is still analytic tubes (no moulded connector collars yet); no real-GPU performance or cross-browser check; physiology engine untouched (validation not re-run).

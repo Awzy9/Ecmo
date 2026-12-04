@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Environment, Lightformer, ContactShadows } from '@react-three/drei';
+import { OrbitControls, Environment, Lightformer, ContactShadows, MeshReflectorMaterial } from '@react-three/drei';
 import * as THREE from 'three';
 import { useEffect, useRef } from 'react';
 import { Machine } from './Machine.tsx';
@@ -29,12 +29,12 @@ function Rig() {
 export function Scene() {
   const sim = useSim(); // R3F renders in its own React root: context must be re-provided inside the Canvas
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05, preserveDrawingBuffer: true }}
+    <Canvas shadows dpr={[1, 2]} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.92, preserveDrawingBuffer: true }}
       onPointerMissed={() => setView({ selected: null })}>
       <SimCtx.Provider value={sim}>
-      <color attach="background" args={['#0b1118']} />
-      <fog attach="fog" args={['#0b1118', 6, 16]} />
-      <hemisphereLight args={['#bcd4ee', '#1a1f26', 0.35]} />
+      <color attach="background" args={['#c9d3da']} />
+      <fog attach="fog" args={['#c9d3da', 7, 15]} />
+      <hemisphereLight args={['#f2f7fb', '#8b96a0', 0.9]} />
       <directionalLight position={[2.5, 4, 3]} intensity={2.1} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2.5} shadow-camera-bottom={-0.5} shadow-bias={-0.0003} />
       <directionalLight position={[-3, 2.5, -2]} intensity={0.7} color="#9ec5ff" />
       {/* procedural studio environment: no external HDR download */}
@@ -44,8 +44,13 @@ export function Scene() {
         <Lightformer form="rect" intensity={1.2} position={[4, 1.5, 0]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} color="#ffe9cf" />
         <Lightformer form="ring" intensity={1.5} position={[0, 2, -4]} scale={3} />
       </Environment>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.3, 0, 0]} receiveShadow><circleGeometry args={[6, 64]} /><meshStandardMaterial color="#1b232c" roughness={0.75} metalness={0.1} /></mesh>
-      <ContactShadows position={[0.3, 0.002, 0]} opacity={0.55} scale={5} blur={2.4} far={1.6} />
+      {/* training-laboratory room: polished resin floor (planar reflection of the actual machine), pale walls, wainscot band, ceiling light panels */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.3, 0, 0]}><circleGeometry args={[6, 96]} />
+        <MeshReflectorMaterial resolution={512} blur={[400, 120]} mixBlur={1} mixStrength={0.55} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color="#9aa6af" metalness={0.15} />
+      </mesh>
+      <mesh position={[0.3, 2.0, 0]}><cylinderGeometry args={[5.5, 5.5, 4, 64, 1, true]} /><meshStandardMaterial color="#e4eaee" roughness={0.85} side={THREE.BackSide} /></mesh>
+      <mesh position={[0.3, 0.55, 0]}><cylinderGeometry args={[5.45, 5.45, 1.1, 64, 1, true]} /><meshStandardMaterial color="#6f8ea3" roughness={0.6} side={THREE.BackSide} /></mesh>
+      <ContactShadows position={[0.3, 0.003, 0]} opacity={0.5} scale={5} blur={2.4} far={1.6} />
       <Machine />
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.25} maxDistance={6} maxPolarAngle={Math.PI * 0.52} target={CAMERAS.overview.target} />
       <Rig />

@@ -18,3 +18,12 @@ All 3D assets are generated procedurally in code at run time (`src/scene/*.tsx`)
 | Venous access model, cannulae | procedural | translucent vessel, drain/return cannula | vessel width ← venousPatency |
 
 Visual scaling factors (documented, uniform, state-proportional): impeller 1/40 of true angular rate; particle speed linear in flow. No asset moves unless engine state changes it.
+
+## Iteration 2 — Forma + Blender pipeline (2026-12-04)
+| Part | Source | Notes |
+|---|---|---|
+| pump_cover, impeller | Forma (`tools/forma/ecmo_parts.forma`) → Blender refine | Volute R55 mm, inlet bore 20 mm, outlet bore 18 mm, 6 backward-swept vanes (assumed generic geometry, **not** any manufacturer's dimensions). Blender adds bevels, screw heads, barb ribs. |
+| oxy_shell, oxy_cap_top/bottom | Forma → Blender | R47 mm × 200 mm shell, 4 bands, 2 water ports; caps with tangential blood port + axial gas port; bottom cap = Z-mirror. Dimensions are assumptions. |
+| console_body | Forma → Blender | 500×300×560 mm chassis, screen well, vents, handles; Blender adds feet/screws. |
+| Lab environment | `src/scene/Scene.tsx` | Procedural room, reflective floor (drei MeshReflectorMaterial); no downloaded assets. |
+Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node tools/build-assets.mjs`. Previews: `docs/screenshots/parts/`.

@@ -23,7 +23,7 @@ export function useMaterials() {
       white: new THREE.MeshStandardMaterial({ color: '#f2f2f0', roughness: 0.6 }),
       clear,
       clearDense: new THREE.MeshPhysicalMaterial({ color: '#dbe8f0', metalness: 0, roughness: 0.1, transmission: 0.8, thickness: 0.006, ior: 1.49, transparent: true, side: THREE.DoubleSide }),
-      tubing: new THREE.MeshPhysicalMaterial({ color: '#eef5f8', metalness: 0, roughness: 0.14, transmission: 0.85, thickness: 0.003, ior: 1.46, clearcoat: 0.7, transparent: true, opacity: 0.5, depthWrite: false }),
+      tubing: new THREE.MeshPhysicalMaterial({ color: '#d5e3ea', metalness: 0, roughness: 0.12, transmission: 0.9, thickness: 0.003, ior: 1.46, clearcoat: 0.8, transparent: true, opacity: 0.26, depthWrite: false }),
       potting: new THREE.MeshStandardMaterial({ color: '#c68a35', metalness: 0, roughness: 0.5 }),
       impeller: new THREE.MeshPhysicalMaterial({ color: '#eef1f3', metalness: 0, roughness: 0.28, clearcoat: 0.4 }),
       magnet: new THREE.MeshStandardMaterial({ color: '#6c7178', metalness: 1, roughness: 0.5 }),

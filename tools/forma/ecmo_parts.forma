@@ -1,0 +1,53 @@
+# ECMO 3D Lab — precision parts (Forma-Pipe, Z-up, authored in mm, exported in metres).
+# Source of truth for: pump_cover, impeller, oxy_shell, oxy_cap_top, console_body.
+# Run through the `forma` MCP (mcp__forma__eval) then mcp__forma__export each part to tools/forma/out_<name>.glb.
+# Conventions: rotational parts are authored about +Z (glTF +Y after import); machine front is -Y.
+# FORMA GOTCHAS: mat() only works inside a pipe; list indexing/concat unsupported; revolve() profiles must start ON the axis (r=0)
+# or the solid is inverted (use cyl()|cut(cyl()) for rings).
+# Generic educational geometry — original design, no manufacturer shapes/markings.
+units("mm")
+
+# ---- centrifugal pump housing (clear volute cover): R55 volute, axial inlet R12.5/bore R10, tangential outlet R11.5/bore R9
+outer = revolve([(0,0),(55,0),(55,26),(53.4,30),(30.2,36),(15.4,42),(12.5,46),(0,46)], segs=96)
+cav = revolve([(0,-1),(52.5,-1),(52.5,25),(51,28.5),(28.6,33.8),(13.5,39.5),(10,43),(10,47),(0,47)], segs=96)
+flange = revolve([(0,0),(59,0),(59,6),(56.5,7.5),(0,7.5)], segs=96)
+inlet = cyl(12.5, 34, segs=48) | move(0,0,46)
+collar = cyl(16, 8, segs=48) | move(0,0,56)
+root = box(26,24,26) | bevel(all, 4) | move(0,-50,14)
+outlet = cyl(11.5, 40, segs=48, axis=y) | move(0,-66,14)
+pump_cover = outer | add(flange) | add(inlet) | add(collar) | add(root) | add(outlet) | cut(cav) | cut(cyl(9, 70, segs=48, axis=y), at=(0,-52,14)) | cut(cyl(10, 40, segs=48), at=(0,0,66)) | mat("clear", color=(0.92,0.97,1.0), alpha=0.35, roughness=0.05, transmission=0.9)
+
+# ---- closed-face impeller: 6 backward-swept vanes (spiral centreline r=12+33t, theta=1.1t^2+0.5t, 3.2 mm thick), z 4.5..21
+pts = [((12+33*((8.5-abs(k-8.5))/8))*cos(1.1*((8.5-abs(k-8.5))/8)*((8.5-abs(k-8.5))/8)+0.5*((8.5-abs(k-8.5))/8)) - 1.6*((8.5-k)/abs(8.5-k))*sin(1.1*((8.5-abs(k-8.5))/8)*((8.5-abs(k-8.5))/8)+0.5*((8.5-abs(k-8.5))/8)), (12+33*((8.5-abs(k-8.5))/8))*sin(1.1*((8.5-abs(k-8.5))/8)*((8.5-abs(k-8.5))/8)+0.5*((8.5-abs(k-8.5))/8)) + 1.6*((8.5-k)/abs(8.5-k))*cos(1.1*((8.5-abs(k-8.5))/8)*((8.5-abs(k-8.5))/8)+0.5*((8.5-abs(k-8.5))/8))) for k in range(18)]
+vane = extrude2d(pts, 4.5, 21)
+vanes = vane | radial(6, axis=z)
+plate = revolve([(0,0),(45.5,0),(45.5,3),(12,4.5),(0,4.5)], segs=96)
+hub = revolve([(0,0),(15.5,0),(15.5,10),(10.5,21),(7.5,25),(0,26)], segs=64)
+impeller = plate | add(hub) | add(vanes) | mat("impeller", color=(0.93,0.95,0.96), roughness=0.28)
+
+# ---- oxygenator housing: R47 shell, 3 mm wall, L200, 4 reinforcing bands, 2 heat-exchanger water ports (bore opens into the shell)
+shell = revolve([(0,-100),(47,-100),(47,100),(0,100)], segs=96) | cut(revolve([(0,-101),(44,-101),(44,101),(0,101)], segs=96))
+band = cyl(49.2, 6, segs=96) | cut(cyl(45, 10, segs=96))
+bands = band | move(0,0,-67) | array(4, (0,0,50))
+wport = cyl(6.2, 32, segs=32, axis=x) | move(59,0,85)
+oxy_shell = shell | add(bands) | add(wport) | add(wport | mirror(z)) | cut(cyl(4.2, 40, segs=32, axis=x), at=[(63,0,85),(63,0,-85)]) | mat("clear", color=(0.92,0.97,1.0), alpha=0.3, roughness=0.05, transmission=0.9)
+
+# ---- oxygenator end cap (top; the bottom cap is this part mirrored in Z by the Blender stage): tangential blood port + axial gas port
+cap_out = revolve([(0,0),(52,0),(52,12),(50.4,20),(41.6,27),(23.4,31),(0,32)], segs=96)
+cap_in = revolve([(0,-1),(44,-1),(44,12),(40,19),(22,26),(0,29)], segs=96)
+lip = revolve([(0,0),(55,0),(55,5),(0,5)], segs=96)
+blood = cyl(7.2, 40, segs=40, axis=y) | move(0,-62,17)
+gas = cyl(5.5, 27, segs=32) | move(0,0,31)
+gas2 = cyl(7.5, 5, segs=32) | move(0,0,36)
+oxy_cap_top = cap_out | add(lip) | add(blood) | add(gas) | add(gas2) | cut(cap_in) | cut(cyl(4, 50, segs=32, axis=y), at=(0,-55,17)) | cut(cyl(3.6, 50, segs=32), at=(0,0,40)) | mat("body", color=(0.9,0.92,0.93), roughness=0.4)
+
+# ---- console chassis 500 x 300 x 560: screen well, lower control recess, vents, plinth, mast clamp, handles
+cab = box(500,300,560) | bevel(all, 22)
+cab = cab | cut(box(410,10,290), at=(0,-146,70)) | cut(box(440,10,150), at=(0,-146,-170))
+cab = cab | cut(box(10,6,90) | array(14, (13,0,0)) | move(-130,148,120)) | cut(box(400,8,18) | move(0,-148,-70))
+plinth = box(506,308,90) | bevel(all, 12) | move(0,0,-235)
+mast = box(100,70,200) | bevel(all, 10) | move(0,180,-100)
+base = cyl(30, 10, segs=48) | move(170,30,285)
+h1 = tube([(252,-80,200),(300,-80,200),(300,-80,-100),(252,-80,-100)], r=7.5)
+h2 = tube([(-252,-80,200),(-300,-80,200),(-300,-80,-100),(-252,-80,-100)], r=7.5)
+console_body = cab | add(plinth) | add(mast) | add(base) | add(h1) | add(h2) | mat("body", color=(0.9,0.92,0.93), roughness=0.4)
