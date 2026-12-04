@@ -258,7 +258,7 @@ def trolley():
         for sy in (-1, 1): o.append(rbox(f'forka{x}{y}{sy}', (0.006, 0.006 + 0.0, 0.07), 'steel_dark', (x + sy * 0.02, y, 0.065), 0.001, 1))
         o.append(lathe(f'wheel{x}{y}', [(0.0, -0.014), (0.05, -0.014), (0.052, -0.009), (0.052, 0.009), (0.05, 0.014), (0.0, 0.014)], 'rubber', 40, (x, y, 0.05), (0, math.pi / 2, 0)))
         o.append(cyl(f'hub{x}{y}', 0.02, 0.032, 'steel', (x, y, 0.05), (0, math.pi / 2, 0), 24))
-    o.append(cyl('mast', 0.028, 1.3, 'steel', (-0.35, -0.23, 0.95), segs=48)); o.append(cyl('mastbase', 0.05, 0.03, 'steel', (-0.35, -0.23, 0.33), segs=48))
+    o.append(cyl('mast', 0.028, 1.3, 'steel', (-0.35, 0.23, 0.95), segs=48)); o.append(cyl('mastbase', 0.05, 0.03, 'steel', (-0.35, 0.23, 0.33), segs=48))
     o.append(cyl('bracket', 0.014, 1.2, 'steel', (0.42, 0.1, 0.9), segs=32)); o.append(cyl('post2', 0.014, 0.5, 'steel', (0.75, 0.28, 0.55), segs=32))
     o.append(tube('pushbar', [(-0.4, -0.3, 0.45), (-0.4, -0.3, 0.7), (-0.4, 0.3, 0.7), (-0.4, 0.3, 0.45)], 0.014, 'steel'))
     return [join(o, 'trolley')]
