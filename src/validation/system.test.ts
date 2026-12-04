@@ -179,6 +179,9 @@ describe('H  Schmidt 2013 published cohort', () => {
     const sa65 = P.map((p) => 100 * patient(p, 0.65).arterial.so2!);
     addSeries({ id: 'fig-h7', title: 'Model SaO₂ at ECMO flow = 65 % of CO (nominal recirculation 0.10), 10 instantiated cohort patients', xLabel: 'patient #', yLabel: 'SaO₂ (%)', lines: [{ name: 'model', x: sa65.map((_, i) => i + 1), y: sa65, style: 'points' }, { name: '90 % threshold', x: [1, 10], y: [90, 90] }] });
     bool({ id: 'H7', title: `ECMO flow/CO = 65 %: SaO₂ > 90 % in all 10 instantiated patients (${sa65.filter((x) => x > 90).length}/10; lowest ${Math.min(...sa65).toFixed(1)} % [Hb 6.8, shunt 1.0])`, cls: 'EXPERIMENT', unit: '', source: 'Schmidt 2013 conclusion (flow/CO > 60 % → adequate oxygenation)', known: true, note: 'KNOWN MISMATCH for 1 of 10 patients at nominal recirculation 0.10; the publication reports a group-level statement, not patient-level SaO₂ at 65 %. Not tuned.' }, sa65.every((x) => x > 90), `lowest ${Math.min(...sa65).toFixed(1)} %`);
+    // H7c (added after H7 was seen to fail, disclosed in the VALIDATION.md amendment log): the same statement as a CONDITIONAL one. H7 itself is kept unchanged and stays a KNOWN FAIL.
+    const hiHb = P.map((p, k) => ({ hb: p.hb, sa: sa65[k] })).filter((x) => x.hb >= 8);
+    bool({ id: 'H7c', title: `Conditional on Hb ≥ 8 g/dL: SaO₂ > 90 % at ECMO flow/CO = 65 % in ${hiHb.filter((x) => x.sa > 90).length}/${hiHb.length} instantiated patients (lowest ${Math.min(...hiHb.map((x) => x.sa)).toFixed(1)} %)`, cls: 'QUALITATIVE', unit: '', source: 'Schmidt 2013 conclusion read as conditional on adequate haemoglobin; consistency check, not a replacement for H7' }, hiHb.length > 0 && hiHb.every((x) => x.sa > 90));
   });
 });
 

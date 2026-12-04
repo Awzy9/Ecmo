@@ -1,0 +1,17 @@
+{
+ "results": [
+  {
+   "id": "O1",
+   "title": "18 operating points: worst relative deviation CaO₂ 2.9e-9 %, DO₂ 0.0e+0 % (worst CaO₂ at Hb15 CO4 FdO2 0.6 rpm 2500)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "EQ-02 oxygen content; DO2 definition",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  }
+ ],
+ "series": []
+}

@@ -453,6 +453,18 @@
    "pass": false
   },
   {
+   "id": "H7c",
+   "title": "Conditional on Hb ≥ 8 g/dL: SaO₂ > 90 % at ECMO flow/CO = 65 % in 3/3 instantiated patients (lowest 92.1 %)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Schmidt 2013 conclusion read as conditional on adequate haemoglobin; consistency check, not a replacement for H7",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
    "id": "I1",
    "title": "Apnoea: PaCO₂ rise rate after first minute (60→180 s)",
    "cls": "CALIBRATION",
