@@ -111,3 +111,8 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - No `.github/` workflows in the repo, so a push triggers no GitHub Actions; other integrations (Vercel etc.) not inspected.
 - Validation report generator previously read only chemistry/circuit/system results, silently omitting the recirculation group (R) and everything added since. It now reads all seven result files (architecture and interaction get their own sections because their ids collide with physiology groups). Report: 115 checks, 106 PASS, 9 KNOWN FAIL (declared). Earlier "84/85 checks" figures excluded R, A, I-ui and O.
 - Recirculation sensitivity (R7): ranking of assumed inputs by effect on predicted recirculation (see VALIDATION.md amendment log and fig-r7). No constant tuned.
+
+## Browser end-to-end tests (Playwright)
+- `npm run test:e2e` runs 8 browser tests (`e2e/app.spec.ts`, E1–E8): load without errors, keyboard control, pause/resume/reset, tour and compare table, panel collapse, phone drawer with no horizontal scroll, WebGL context loss and recovery, cutaway and alarm key.
+- Uses the installed Chrome (no browser download; `@playwright/test` is a dev dependency only) with software GL, so it tests browser behaviour, not GPU performance.
+- E6 found a real phone overflow (timebar, graph selects); fixed in `styles.css` (wrapping timebar, clipped stage and graph cells, bounded selects).
