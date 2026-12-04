@@ -53,3 +53,48 @@ describe('A  architecture', () => {
     bool({ id: 'A5', title: `Minimum bend radius ${(1000 * worst).toFixed(1)} mm vs 3 x OD = ${(1000 * MIN_BEND_R).toFixed(1)} mm (${r.map(([k, v]) => `${k} ${(1000 * v).toFixed(0)}`).join(', ')})`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 1 asset contract; ASSET_REGISTER iteration 5' }, worst >= MIN_BEND_R);
   });
 });
+
+import { glbTopology } from './glbTopology.ts';
+describe('A  asset contract (Phase 3)', () => {
+  const models = readdirSync('public/models').filter((n) => n.endsWith('.glb'));
+  it('A6 every GLB part has a row in ASSET_REGISTER.md', () => {
+    const reg = readFileSync('ASSET_REGISTER.md', 'utf8');
+    const missing = models.filter((f) => !reg.includes(f.replace(/\.glb$/, '')));
+    bool({ id: 'A6', title: `All ${models.length} GLB parts are named in ASSET_REGISTER.md`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 3 acceptance (source-or-assumption row per part)' }, missing.length === 0, missing.join(', '));
+  });
+  it('A7b Blender-refined (Forma-derived) parts are closed 2-manifold meshes as exported', () => {
+    const rep = JSON.parse(readFileSync('tools/blender/topology_report.json', 'utf8')) as Record<string, { nonManifoldEdges: number; boundaryEdges: number }>;
+    const bad = Object.entries(rep).filter(([, t]) => t.nonManifoldEdges > 0 || t.boundaryEdges > 0).map(([f, t]) => `${f}:nm${t.nonManifoldEdges}/b${t.boundaryEdges}`);
+    bool({ id: 'A7b', title: `${Object.keys(rep).length} Blender-refined parts have no non-manifold or boundary edges (index-based, before glTF vertex splitting)`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 3 acceptance; tools/blender/topology_report.json written by refine_forma.py' }, bad.length === 0 && Object.keys(rep).length >= 12, bad.join(', '));
+  });
+  it('A7 GLB parts have no non-manifold edges (watertightness reported separately)', () => {
+    const topo = models.map((f) => [f, glbTopology(join('public/models', f))] as const);
+    const nm = topo.filter(([, t]) => t.nonManifoldEdges > 0).map(([f, t]) => `${f}:${t.nonManifoldEdges}`);
+    const open = topo.filter(([, t]) => t.boundaryEdges > 0).map(([f, t]) => `${f}:${t.boundaryEdges}`);
+    bool({ id: 'A7', title: `Non-manifold edges after welding: ${nm.length ? nm.join(', ') : 'none'}; parts with open boundaries (${open.length}/${models.length}): ${open.join(', ')}`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 3 acceptance (manifold, watertight GLBs)', known: true, note: 'Documented FAIL, not fixed: pump_cover (26) and screen_frame (4) have non-manifold edges after position welding; position welding merges coincident vertices of separate, individually closed shells (A7b shows the Blender-side meshes are closed 2-manifold), so this is a stricter test than per-shell manifoldness and is kept as the conservative report. 9 legacy procedural parts have open shells (some intentional, e.g. cannula lumens).' }, nm.length === 0 && open.length === 0);
+  });
+});
+
+describe('A  part interface contract (Phase 3)', () => {
+  // Authored bounding-box sizes in glTF axes (x, y, z) in metres, locked so that regenerating assets cannot silently change the placement/animation
+  // contract used by Machine.tsx (origins, axes, radii). These are ASSUMED dimensions (see ASSET_REGISTER.md), not measurements of any device.
+  const CONTRACT: Record<string, [number, number, number]> = {
+    blender_unit: [0.344, 0.204, 0.194], bubble_detector: [0.036, 0.1029, 0.0893], cannula_drain: [0.0264, 0.23, 0.0264], cannula_return: [0.0217, 0.23, 0.0217],
+    clamp_body: [0.058, 0.033, 0.034], clamp_handle: [0.066, 0.02, 0.018], connector: [0.0224, 0.058, 0.0224], console_body: [0.6149, 0.578, 0.369],
+    flowmeter_frame: [0.046, 0.188, 0.037], flow_probe: [0.1048, 0.0855, 0.0638], heater: [0.3, 0.263, 0.327], impeller: [0.091, 0.027, 0.091], knob: [0.0938, 0.0469, 0.0938],
+    oxy_cap_bottom: [0.11, 0.0445, 0.137], oxy_cap_top: [0.11, 0.0445, 0.137], oxy_core: [0.035, 0.2, 0.035], oxy_shell: [0.1257, 0.2, 0.0984], potting: [0.081, 0.014, 0.081],
+    pump_base: [0.1486, 0.05, 0.1486], pump_cover: [0.118, 0.063, 0.1461], screen_frame: [0.43, 0.3, 0.039], transducer: [0.0312, 0.101, 0.0869], trolley: [1.569, 1.602, 0.66],
+  };
+  it('A8 every GLB bounding box matches its locked contract size (±3 %)', () => {
+    const bad: string[] = [];
+    const files = readdirSync('public/models').filter((n) => n.endsWith('.glb'));
+    for (const f of files) {
+      const name = f.replace(/\.glb$/, ''); const want = CONTRACT[name]; if (!want) { bad.push(`${name}: no contract entry`); continue; }
+      const buf = readFileSync(join('public/models', f)); const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+      const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (const m of j.meshes) for (const p of m.primitives) { const a = j.accessors[p.attributes.POSITION]; for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], a.min[k]); mx[k] = Math.max(mx[k], a.max[k]); } }
+      mn.forEach((v, k) => { const size = mx[k] - v; if (Math.abs(size - want[k]) > 0.03 * Math.max(want[k], 0.01)) bad.push(`${name}[${'xyz'[k]}] ${size.toFixed(4)} vs ${want[k]}`); });
+    }
+    bool({ id: 'A8', title: `Bounding boxes of ${files.length} GLB parts match the locked contract sizes`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 3 acceptance (part interface contract); regression lock of assumed dimensions' }, bad.length === 0, bad.join('; '));
+  });
+});

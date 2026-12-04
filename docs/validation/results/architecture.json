@@ -59,6 +59,56 @@
    "errPct": null,
    "tol": "boolean",
    "pass": true
+  },
+  {
+   "id": "A6",
+   "title": "All 23 GLB parts are named in ASSET_REGISTER.md",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 3 acceptance (source-or-assumption row per part)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "A7b",
+   "title": "12 Blender-refined parts have no non-manifold or boundary edges (index-based, before glTF vertex splitting)",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 3 acceptance; tools/blender/topology_report.json written by refine_forma.py",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "A7",
+   "title": "Non-manifold edges after welding: pump_cover.glb:26, screen_frame.glb:4; parts with open boundaries (8/23): blender_unit.glb:216, cannula_drain.glb:184, cannula_return.glb:184, heater.glb:144, knob.glb:264, oxy_core.glb:1392, pump_base.glb:352, trolley.glb:24",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 3 acceptance (manifold, watertight GLBs)",
+   "known": true,
+   "note": "Documented FAIL, not fixed: pump_cover (26) and screen_frame (4) have non-manifold edges after position welding; position welding merges coincident vertices of separate, individually closed shells (A7b shows the Blender-side meshes are closed 2-manifold), so this is a stricter test than per-shell manifoldness and is kept as the conservative report. 9 legacy procedural parts have open shells (some intentional, e.g. cannula lumens).",
+   "expected": "true",
+   "actual": "false ",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": false
+  },
+  {
+   "id": "A8",
+   "title": "Bounding boxes of 23 GLB parts match the locked contract sizes",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 3 acceptance (part interface contract); regression lock of assumed dimensions",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
   }
  ],
  "series": []

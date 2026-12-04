@@ -2,7 +2,7 @@
 import { describe, it, afterAll } from 'vitest';
 import { inRange, relTol, absTol, bool, flush, addSeries } from './harness.ts';
 import { mk } from './helpers.ts';
-import { PUMP_DEFAULT, pumpDp, makeGeometry, solveCircuit, tubeDp, bloodViscosity, oxygenatorDp, waterfallLimit, EXTERNAL_PRESSURE, type CircuitCondition } from '../engine/hydraulics.ts';
+import { PUMP_DEFAULT, pumpDp, makeGeometry, solveCircuit, tubeDp, cannulaIdMm, bloodViscosity, oxygenatorDp, waterfallLimit, EXTERNAL_PRESSURE, type CircuitCondition } from '../engine/hydraulics.ts';
 
 afterAll(() => flush('circuit'));
 const geo = makeGeometry(24, 18);
@@ -42,6 +42,19 @@ describe('F  circuit mechanics', () => {
     relTol({ id: 'F4a', title: '24 Fr drainage cannula + limb resistance at 5 L/min', cls: 'LITERATURE-EQ', unit: 'mmHg·min/L', source: src, known: true, note: 'KNOWN FAIL (+40.4 % vs ±40 % frozen criterion). Geometry (cannula 0.55 m, ID = Fr/3−1.2 mm, 9.5 mm limb 0.8 m) was fixed from catalogue-type dimensions before the comparison and is deliberately NOT tuned to the published point estimate.' }, drain, 8, 0.4);
     relTol({ id: 'F4b', title: '18 Fr return cannula + limb resistance at 5 L/min', cls: 'LITERATURE-EQ', unit: 'mmHg·min/L', source: src }, ret, 22, 0.4);
     relTol({ id: 'F4c', title: 'Oxygenator resistance at 5 L/min', cls: 'LITERATURE-EQ', unit: 'mmHg·min/L', source: src }, ox, 10, 0.4);
+  });
+  it('F4d independent hydraulic check: cannula pressure drop vs the published M-number model (Ganushchak 2020, Table 1, Eq. 2-3)', () => {
+    // Reference: dP[mmHg] = 10^M · mu[poise]^0.25 · rho^0.75 · Q[mL/min]^1.75 / 7.161e6 (turbulent range, M defined for 50-100 mmHg), water-glycerol blood analogue
+    // mu = 3.1 mPa s (Hct ~30 %), rho ASSUMED 1.06 g/cm3 (not printed in the paper; 1.00 changes results by < 4 %). Lengths are tip-to-sensor distances from Table 1.
+    // Table 1 does not classify cannulae as arterial/venous: BioMedicus 15-25 Fr are used here as single-lumen examples; the 0.4 m / 0.8 m lengths are as printed.
+    // Not a calibration: our geometry (ID = Fr/3 - 1.2 mm, K = 1) is unchanged. Compared at the flow where the reference gives 75 mmHg (middle of its 50-100 mmHg range).
+    const mu = 3.1e-3, rho = 1.06;
+    for (const [name, fr, M, L] of [['BioMedicus 15 Fr', 15, 3.30, 0.4], ['BioMedicus 19 Fr', 19, 2.83, 0.4], ['BioMedicus 21 Fr', 21, 2.83, 0.8], ['BioMedicus 25 Fr', 25, 2.48, 0.8]] as const) {
+      const dpRef = (q: number) => Math.pow(10, M) * Math.pow(mu * 10, 0.25) * Math.pow(rho, 0.75) * Math.pow(q * 1000, 1.75) / 7.161e6;
+      let lo = 0.1, hi = 10; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (dpRef(m) < 75) lo = m; else hi = m; }
+      const ours = tubeDp({ idMm: cannulaIdMm(fr), lengthM: L, k: 1.0 }, lo, mu);
+      relTol({ id: `F4d-${fr}`, title: `${name} (${L} m): model dP at ${lo.toFixed(2)} L/min where the published M-number model gives 75 mmHg`, cls: 'LITERATURE-EQ', unit: 'mmHg', source: 'Ganushchak et al., Perfusion 2020;35:331-337 (PMC7263036) Table 1 + Eq. 2-3; criterion added to VALIDATION.md amendment log 2026-12-04 (exploratory run seen before the criterion was written; same +-40 % as F4)' }, ours, 75, 0.4);
+    }
   });
   it('F5 return clamp: flow → 0, post-pump pressure rises towards shut-off', () => {
     const open = solveCircuit(cond({ omegaKrpm: 3 })), cl = solveCircuit(cond({ omegaKrpm: 3, clampReturn: true }));

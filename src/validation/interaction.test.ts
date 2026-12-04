@@ -1,0 +1,122 @@
+// Group I — machine interaction contract (MASTER_PLAN Phase 4). Software-integrity checks, not physiological validation.
+import { describe, it, afterAll } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { bool, flush } from './harness.ts';
+import { mk } from './helpers.ts';
+import { targetsFor, touchHit, PAGES, type Page } from '../scene/touchscreen.ts';
+import { applyTouchAction, MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type ControlSurface, type MachineControlId } from '../sim/machineKeys.ts';
+
+afterAll(() => flush('interaction'));
+const surface = () => { const e = mk({ hemodynamicMode: 'coupled' }, { rpm: 3000, sweepLpm: 2, fdo2: 0.6, waterTempC: 36, clampDrain: false, clampReturn: false });
+  let acks = 0; const s: ControlSurface = { getControls: () => e.getInputs().controls, setControls: (c) => e.setControls(c), acknowledge: () => { acks++; e.acknowledgeAlarms(); } };
+  return { e, s, acks: () => acks }; };
+
+describe('I  machine interaction', () => {
+  it('I1 every keyboard-controllable setting has a matching control in the 3D machine', () => {
+    const src = readFileSync('src/scene/Machine.tsx', 'utf8');
+    const missing = MACHINE_CONTROLS.filter((c) => !src.includes(`id="${c.id}"`)).map((c) => c.id);
+    bool({ id: 'I1', title: `All ${MACHINE_CONTROLS.length} keyboard controls (${MACHINE_CONTROLS.map((c) => c.id).join(', ')}) exist as 3D machine controls`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 4 (each control has a keyboard path)' }, missing.length === 0, missing.join(', '));
+  });
+
+  it('I2 scripted interaction: rpm, sweep, FdO2, temperature, clamps, alarm acknowledge via the keyboard path', () => {
+    const { e, s, acks } = surface(); const log: string[] = []; const c = () => e.getInputs().controls;
+    log.push(adjustControl(s, 'rpm-knob', 1)); const rpmUp = c().rpm === 3100;
+    adjustControl(s, 'rpm-knob', -1, true); const rpmFine = c().rpm === 3090;
+    adjustControl(s, 'sweep-knob', 1); const sweepUp = Math.abs(c().sweepLpm - 2.5) < 1e-9;
+    adjustControl(s, 'fdo2-knob', -1); const fdo2Down = Math.abs(c().fdo2 - 0.55) < 1e-9;
+    adjustControl(s, 'temp-knob', 1); const tempUp = Math.abs(c().waterTempC - 37) < 1e-9;
+    adjustControl(s, 'clamp-drain', 1); const clampOn = c().clampDrain === true; adjustControl(s, 'clamp-drain', 1); const clampOff = c().clampDrain === false;
+    adjustControl(s, 'clamp-return', 1); const retOn = c().clampReturn === true;
+    acknowledgeAlarms(s); const acked = acks() === 1;
+    const ok = rpmUp && rpmFine && sweepUp && fdo2Down && tempUp && clampOn && clampOff && retOn && acked;
+    bool({ id: 'I2', title: 'Scripted keyboard interaction changes every machine setting and acknowledges alarms', cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 4 acceptance (scripted interaction test)' }, ok, JSON.stringify({ rpmUp, rpmFine, sweepUp, fdo2Down, tempUp, clampOn, clampOff, retOn, acked }));
+  });
+
+  it('I3 keyboard adjustments respect the knob limits and never leave the allowed range', () => {
+    const { e, s } = surface(); let ok = true; const c = () => e.getInputs().controls;
+    for (let i = 0; i < 80; i++) adjustControl(s, 'rpm-knob', 1); ok &&= c().rpm === 5000;
+    for (let i = 0; i < 80; i++) adjustControl(s, 'rpm-knob', -1); ok &&= c().rpm === 0;
+    for (let i = 0; i < 40; i++) adjustControl(s, 'sweep-knob', 1); ok &&= c().sweepLpm === 15;
+    for (let i = 0; i < 40; i++) adjustControl(s, 'fdo2-knob', -1); ok &&= Math.abs(c().fdo2 - 0.21) < 1e-9;
+    for (let i = 0; i < 40; i++) adjustControl(s, 'temp-knob', 1); ok &&= c().waterTempC === 42;
+    for (let i = 0; i < 40; i++) adjustControl(s, 'temp-knob', -1); ok &&= c().waterTempC === 10;
+    bool({ id: 'I3', title: 'rpm 0–5000, sweep 0–15, FdO₂ 21–100 %, temperature 10–42 °C bounds hold under repeated key presses', cls: 'IDENT', unit: '', source: 'Machine.tsx knob limits' }, ok);
+  });
+
+  it('I4 control cycling visits every control exactly once in both directions', () => {
+    let a: MachineControlId | null = null; const fwd: string[] = []; for (let i = 0; i < MACHINE_CONTROLS.length; i++) { a = cycleControl(a, 1); fwd.push(a); }
+    let b: MachineControlId | null = null; const back: string[] = []; for (let i = 0; i < MACHINE_CONTROLS.length; i++) { b = cycleControl(b, -1); back.push(b); }
+    const all = new Set(MACHINE_CONTROLS.map((c) => c.id));
+    bool({ id: 'I4', title: 'Cycling forward/back visits all controls once and wraps', cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 4' }, new Set(fwd).size === all.size && new Set(back).size === all.size && cycleControl(a, 1) === fwd[0]);
+  });
+
+  it('I5 touchscreen targets on every page: centre taps resolve to their own action, no button overlap, buttons >= 60 x 44 canvas px, every page reachable', () => {
+    let own = true, overlap = false, big = true, reach = true, n = 0;
+    for (const { id: page } of PAGES) {
+      const T = targetsFor(page as Page); n += T.length;
+      own &&= T.every((t) => touchHit(t.x + t.w / 2, t.y + t.h / 2, page as Page) === t.id);
+      for (const a of T) for (const b of T) if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlap = true;
+      big &&= T.every((t) => t.w >= 60 && t.h >= 44);
+      reach &&= PAGES.every((q) => T.some((t) => t.id === `page-${q.id}`));
+    }
+    bool({ id: 'I5', title: `Touch targets (${n} over ${PAGES.length} pages): own centres hit, no overlap, all ≥ 60×44 canvas px, every page reachable from every page`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 4 (touchscreen pages, touch-friendly hit targets); a 70×50 canvas button is ≈ 35×26 CSS px at the tablet Console view — improved, still below 44 px' }, own && !overlap && big && reach, JSON.stringify({ own, overlap, big, reach }));
+  });
+
+  it('I6 touchscreen actions apply exactly the keyboard steps (settings page: rpm, sweep, FdO2, temperature, alarm acknowledge)', () => {
+    const { e, s, acks } = surface(); const c = () => e.getInputs().controls;
+    applyTouchAction(s, 'rpm+'); applyTouchAction(s, 'sweep-'); applyTouchAction(s, 'fdo2+'); applyTouchAction(s, 'temp-'); applyTouchAction(s, 'ack');
+    const ok = c().rpm === 3100 && Math.abs(c().sweepLpm - 1.5) < 1e-9 && Math.abs(c().fdo2 - 0.65) < 1e-9 && Math.abs(c().waterTempC - 35) < 1e-9 && acks() === 1 && applyTouchAction(s, 'page-home') === false;
+    bool({ id: 'I6', title: 'Touch +/- steps equal keyboard steps (rpm 100, sweep 0.5, FdO₂ 5 %, temperature 1 °C) and page buttons do not change controls', cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 4' }, ok, JSON.stringify(c()));
+  });
+});
+
+import { TOUR } from '../info/tour.ts';
+import { readFileSync as rf } from 'node:fs';
+describe('I  education layer (Phase 5)', () => {
+  it('I7 every tour value is an engine output (finite or null) and every tour part and camera exists', () => {
+    const e = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 5 }, { rpm: 3000, sweepLpm: 3 }); e.settle(); const o = e.getOutputs();
+    const machine = rf('src/scene/Machine.tsx', 'utf8'), scene = rf('src/scene/Scene.tsx', 'utf8');
+    const bad: string[] = [];
+    for (const s of TOUR) {
+      if (!machine.includes(`id="${s.part}"`)) bad.push(`part ${s.part}`);
+      if (!scene.includes(`  ${s.camera}: {`)) bad.push(`camera ${s.camera}`);
+      for (const w of s.watch) { const v = w.get(o); if (!(v === null || Number.isFinite(v))) bad.push(`${s.id}/${w.label}=${v}`); if (v === null) bad.push(`${s.id}/${w.label} null at default`); }
+    }
+    bool({ id: 'I7', title: `${TOUR.length} tour steps: ${TOUR.reduce((n, s) => n + s.watch.length, 0)} displayed values all derive from engine outputs; parts and cameras exist`, cls: 'IDENT', unit: '', source: 'CLAUDE.md rule 1; MASTER_PLAN Phase 5 acceptance' }, bad.length === 0, bad.join('; '));
+  });
+});
+
+import { runProbe, PROBES, direction } from '../info/causeEffect.ts';
+describe('I  cause-effect probes (Phase 5)', () => {
+  it('I8 probe results are deterministic, leave the inputs untouched and follow the engine (not a hard-coded direction)', () => {
+    const e = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 5 }, { rpm: 3000, sweepLpm: 3 }); e.settle();
+    const before = JSON.stringify(e.getInputs());
+    const sweepUp = runProbe(e.getInputs(), PROBES[0]), again = runProbe(e.getInputs(), PROBES[0]);
+    const row = (n: string) => sweepUp.find((r) => r.label === n)!;
+    const co2 = row('Membrane CO₂ removal'), pco2 = row('Arterial PCO₂'), flow = row('Blood flow');
+    const ok = JSON.stringify(sweepUp) === JSON.stringify(again) && JSON.stringify(e.getInputs()) === before
+      && direction(co2) !== '—' && direction(pco2) !== '—' && direction(flow) === '≈' && sweepUp.every((r) => r.delta == null || Number.isFinite(r.delta));
+    bool({ id: 'I8', title: `Sweep ×2 probe: CO₂ removal ${direction(co2)}, arterial PCO₂ ${direction(pco2)}, flow ${direction(flow)}; repeat identical; inputs unchanged`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 5 (displayed causal relations come from engine state)' }, ok);
+  });
+});
+
+describe('I  oxygenator profile (Phase 5)', () => {
+  it('I9 the blood gas profile along the membrane comes from the engine solve: ends at the post-oxygenator reading, net CO2 fall and O2 rise, null without flow', () => {
+    const e = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 5 }, { rpm: 3000, sweepLpm: 3 }); e.settle(); const o = e.getOutputs(); const p = o.oxProfile!;
+    const endPo2 = Math.abs(p.po2[p.po2.length - 1] - (o.postOx.po2 ?? NaN)), endPco2 = Math.abs(p.pco2[p.pco2.length - 1] - (o.postOx.pco2 ?? NaN));
+    const net = p.pco2[p.pco2.length - 1] < p.pco2[0] && p.po2[p.po2.length - 1] > p.po2[0]; // not monotone: PCO2 first rises as Hb oxygenates (Haldane), then falls — the engine's own result
+    const stopped = mk({}, { rpm: 0 }); stopped.settle();
+    bool({ id: 'I9', title: `Profile has ${p.po2.length} points; PO₂ ${p.po2[0].toFixed(0)}→${p.po2[p.po2.length - 1].toFixed(0)}, PCO₂ ${p.pco2[0].toFixed(1)}→${p.pco2[p.pco2.length - 1].toFixed(1)} mmHg; end-point differs from post-ox reading by ${endPo2.toFixed(2)} / ${endPco2.toFixed(2)} mmHg`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 5 (spatial values only if the engine computes them); EQ-62' }, p.po2.length === 11 && endPo2 < 1 && endPco2 < 0.5 && net && stopped.getOutputs().oxProfile === null);
+  });
+});
+
+import { NODES, EDGES } from '../info/schematic.ts';
+describe('I  cause-effect schematic (Phase 5)', () => {
+  it('I10 every schematic node is an engine output or control, every edge joins existing nodes and cites an equation', () => {
+    const e = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 5 }, { rpm: 3000, sweepLpm: 3 }); e.settle(); const o = e.getOutputs(), c = e.getInputs().controls;
+    const ids = new Set(NODES.map((n) => n.id)); const bad: string[] = [];
+    for (const n of NODES) { const v = n.get(o, c); if (!(v !== null && Number.isFinite(v))) bad.push(`node ${n.id}=${v}`); }
+    for (const x of EDGES) { if (!ids.has(x.from) || !ids.has(x.to) || !x.eq) bad.push(`edge ${x.from}->${x.to}`); }
+    bool({ id: 'I10', title: `${NODES.length} schematic nodes and ${EDGES.length} edges: all values engine-derived, all edges valid`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 5 acceptance' }, bad.length === 0, bad.join('; '));
+  });
+});

@@ -23,3 +23,4 @@ Citation details were recorded during development and have **not** been independ
 | Hagen–Poiseuille, minor-loss and pump affinity laws (fluid mechanics) | Circuit hydraulics (EQ-41, EQ-44) | IDENT |
 
 Data sets: only values transcribed from the publications above (small tables in test files). No patient data. No manufacturer data sheets were used.
+| Ganushchak YM, Kurniawati ER, Maessen JG, Weerwind PW. Perfusion 2020;35(4):331–337 (open access, PMC7263036) | Table 1 (M-numbers, lengths, effective diameters) and Eq. 2–3 for cannula pressure drop; water–glycerol blood analogue | LITERATURE-EQ (F4d) |

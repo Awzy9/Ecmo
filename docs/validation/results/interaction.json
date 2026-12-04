@@ -1,0 +1,125 @@
+{
+ "results": [
+  {
+   "id": "I1",
+   "title": "All 6 keyboard controls (rpm-knob, sweep-knob, fdo2-knob, temp-knob, clamp-drain, clamp-return) exist as 3D machine controls",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 4 (each control has a keyboard path)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I2",
+   "title": "Scripted keyboard interaction changes every machine setting and acknowledges alarms",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 4 acceptance (scripted interaction test)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I3",
+   "title": "rpm 0–5000, sweep 0–15, FdO₂ 21–100 %, temperature 10–42 °C bounds hold under repeated key presses",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "Machine.tsx knob limits",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I4",
+   "title": "Cycling forward/back visits all controls once and wraps",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 4",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I5",
+   "title": "Touch targets (23 over 3 pages): own centres hit, no overlap, all ≥ 60×44 canvas px, every page reachable from every page",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 4 (touchscreen pages, touch-friendly hit targets); a 70×50 canvas button is ≈ 35×26 CSS px at the tablet Console view — improved, still below 44 px",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I6",
+   "title": "Touch +/- steps equal keyboard steps (rpm 100, sweep 0.5, FdO₂ 5 %, temperature 1 °C) and page buttons do not change controls",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 4",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I7",
+   "title": "7 tour steps: 22 displayed values all derive from engine outputs; parts and cameras exist",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "CLAUDE.md rule 1; MASTER_PLAN Phase 5 acceptance",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I8",
+   "title": "Sweep ×2 probe: CO₂ removal ↑, arterial PCO₂ ↓, flow ≈; repeat identical; inputs unchanged",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 5 (displayed causal relations come from engine state)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I9",
+   "title": "Profile has 11 points; PO₂ 36→601, PCO₂ 26.0→24.9 mmHg; end-point differs from post-ox reading by 0.00 / 0.00 mmHg",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 5 (spatial values only if the engine computes them); EQ-62",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "I10",
+   "title": "14 schematic nodes and 12 edges: all values engine-derived, all edges valid",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "MASTER_PLAN Phase 5 acceptance",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  }
+ ],
+ "series": []
+}

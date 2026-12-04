@@ -95,6 +95,8 @@ IDs are stable. Tolerance justification follows each group.
 | F7 | Drainage collapse (QUALITATIVE): flow oscillation emerges when demanded flow exceeds supply and the vein-patency time constant is ≥ 0.2 s; is absent when supply ≥ 1.3×demand | boolean |
 | F8 | Pre-oxygenator pressure − post-oxygenator pressure = oxygenator ΔP(Q) | 1e-6 |
 
+| F4d | (added) Independent cannula pressure-drop check: model dP vs the published M-number model (Ganushchak 2020, Table 1 and Eq. 2–3; water–glycerol blood analogue, μ 3.1 mPa·s, ρ assumed 1.06 g/cm³) for BioMedicus 15/19/21/25 Fr at the flow where the reference gives 75 mmHg (middle of its 50–100 mmHg range) | ± 40 % |
+
 *F4 tolerance:* single published devices, blood viscosity/Hct dependence ≈ ±15 %, cannula-size family spread ≈ ±25 %.
 
 ### G. Membrane oxygenator gas transfer
@@ -179,3 +181,4 @@ IDs are stable. Tolerance justification follows each group.
 | 2026-12-04 | F6 now PASS (criterion unchanged) | Structural Starling-resistor cap EQ-48b in `solveCircuit` (`qCap = waterfallLimit`); worst excess 36.1 % → 0.0 %. Not a tolerance change. |
 | 2026-12-04 | New group R (mechanistic recirculation, `recirculation.test.ts`); R4, R6b, H5m, H5n recorded as KNOWN FAIL | Criteria written before the numbers were seen. R4: dual-lumen not lower than two-site; R6b: min 1.9 % vs 2 % floor; H5m: PaO₂ 127.9 vs 64–112 (R = 0.21); H5n: 35.5 vs 36–54 (R = 0.03). Recirculation constants are assumptions (CALIBRATION-PENDING), deliberately not fitted to Schmidt 2013. |
 | 2026-12-04 | New group A (`architecture.test.ts`): A1 engine isolation, A2 frame-rate independence, A3 determinism, A4 GLB material contract, A5 bend radii | Software-integrity checks (MASTER_PLAN Phase 1), not physiological validation. No existing criterion changed. A4 strips Blender's `.NNN` suffix, matching `Glb.tsx`. |
+| 2026-12-04 | New F4d (cannula dP vs Ganushchak M-number model); F4a unchanged and still KNOWN FAIL | Added because the Broman whole-blood tables were not retrievable (403/bot check). The reference is a model fitted to water–glycerol bench data, not whole-blood measurement; Table 1 does not classify cannulae as arterial/venous; ρ is assumed. The exploratory run was seen BEFORE this criterion was written (ratios model/reference 0.72–1.34 at ρ 1.06); the ±40 % tolerance is the one already used for F4, not chosen to pass. This is supporting evidence about the cannula formula, not a calibration and not a replacement for F4a. |

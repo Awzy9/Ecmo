@@ -87,6 +87,54 @@
    "pass": true
   },
   {
+   "id": "F4d-15",
+   "title": "BioMedicus 15 Fr (0.4 m): model dP at 2.03 L/min where the published M-number model gives 75 mmHg",
+   "cls": "LITERATURE-EQ",
+   "unit": "mmHg",
+   "source": "Ganushchak et al., Perfusion 2020;35:331-337 (PMC7263036) Table 1 + Eq. 2-3; criterion added to VALIDATION.md amendment log 2026-12-04 (exploratory run seen before the criterion was written; same +-40 % as F4)",
+   "expected": "75",
+   "actual": "96.884",
+   "errPct": 29.178568003120763,
+   "tol": "±40 % relative",
+   "pass": true
+  },
+  {
+   "id": "F4d-19",
+   "title": "BioMedicus 19 Fr (0.4 m): model dP at 3.77 L/min where the published M-number model gives 75 mmHg",
+   "cls": "LITERATURE-EQ",
+   "unit": "mmHg",
+   "source": "Ganushchak et al., Perfusion 2020;35:331-337 (PMC7263036) Table 1 + Eq. 2-3; criterion added to VALIDATION.md amendment log 2026-12-04 (exploratory run seen before the criterion was written; same +-40 % as F4)",
+   "expected": "75",
+   "actual": "70.878",
+   "errPct": -5.496173498268813,
+   "tol": "±40 % relative",
+   "pass": true
+  },
+  {
+   "id": "F4d-21",
+   "title": "BioMedicus 21 Fr (0.8 m): model dP at 3.77 L/min where the published M-number model gives 75 mmHg",
+   "cls": "LITERATURE-EQ",
+   "unit": "mmHg",
+   "source": "Ganushchak et al., Perfusion 2020;35:331-337 (PMC7263036) Table 1 + Eq. 2-3; criterion added to VALIDATION.md amendment log 2026-12-04 (exploratory run seen before the criterion was written; same +-40 % as F4)",
+   "expected": "75",
+   "actual": "64.521",
+   "errPct": -13.97243651669161,
+   "tol": "±40 % relative",
+   "pass": true
+  },
+  {
+   "id": "F4d-25",
+   "title": "BioMedicus 25 Fr (0.8 m): model dP at 5.97 L/min where the published M-number model gives 75 mmHg",
+   "cls": "LITERATURE-EQ",
+   "unit": "mmHg",
+   "source": "Ganushchak et al., Perfusion 2020;35:331-337 (PMC7263036) Table 1 + Eq. 2-3; criterion added to VALIDATION.md amendment log 2026-12-04 (exploratory run seen before the criterion was written; same +-40 % as F4)",
+   "expected": "75",
+   "actual": "53.793",
+   "errPct": -28.27578353695502,
+   "tol": "±40 % relative",
+   "pass": true
+  },
+  {
    "id": "F5a",
    "title": "Return-limb clamp at 3000 RPM: flow 0.0204 L/min < 0.05",
    "cls": "IDENT",
