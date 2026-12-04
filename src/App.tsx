@@ -1,11 +1,52 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SimController } from './sim/store.ts';
 import { SimCtx, useSimVersion, useView, setView } from './sim/context.tsx';
 import { Scene, CAMERAS } from './scene/Scene.tsx';
 import { Graphs } from './ui/Graphs.tsx';
 import { SidePanel } from './ui/Panels.tsx';
+import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
+import { getView } from './sim/context.tsx';
 
-function Toolbar() {
+/** Keyboard path for every machine control: [ / ] choose a control, ↑/→ and ↓/← adjust (Shift = fine), Space/Enter toggles a clamp, A acknowledges alarms, Esc clears. */
+function useMachineKeyboard(sim: SimController) {
+  useEffect(() => {
+    const surface = { getControls: () => sim.engine.getInputs().controls, setControls: (c: Parameters<SimController['setControls']>[0]) => sim.setControls(c), acknowledge: () => sim.acknowledge() };
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const cur = getView().focusCtl as MachineControlId | null;
+      if (e.key === ']' || e.key === '[') { e.preventDefault(); setView({ focusCtl: cycleControl(cur, e.key === ']' ? 1 : -1) }); return; }
+      if (e.key === 'Escape') { setView({ focusCtl: null, focus: false }); return; }
+      if (e.key === 'f' || e.key === 'F') { if (getView().selected) { e.preventDefault(); setView({ focus: !getView().focus }); } return; }
+      if (e.key === 'a' || e.key === 'A') { e.preventDefault(); acknowledgeAlarms(surface); return; }
+      if (!cur) return;
+      const kind = MACHINE_CONTROLS.find((c) => c.id === cur)?.kind;
+      if (kind === 'clamp' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); adjustControl(surface, cur, 1); return; }
+      const dir = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0;
+      if (dir) { e.preventDefault(); adjustControl(surface, cur, dir as 1 | -1, e.shiftKey); }
+    };
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
+  }, [sim]);
+}
+
+/** Side-panel layout state: collapsed flag and width persist; the width is dragged with the handle (desktop) and the panel is a bottom drawer on phones (CSS). */
+function useLayout() {
+  const read = <T,>(k: string, d: T): T => { try { const v = window.localStorage.getItem(k); return v == null ? d : (JSON.parse(v) as T); } catch { return d; } };
+  const [collapsed, setCollapsed] = useState<boolean>(() => read('ecmo.panelCollapsed', false));
+  const [width, setWidth] = useState<number>(() => Math.min(640, Math.max(280, read('ecmo.panelWidth', 400))));
+  const [full, setFull] = useState(false);
+  useEffect(() => { try { window.localStorage.setItem('ecmo.panelCollapsed', JSON.stringify(collapsed)); window.localStorage.setItem('ecmo.panelWidth', JSON.stringify(width)); } catch { /* storage unavailable */ } }, [collapsed, width]);
+  useEffect(() => { const f = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, []);
+  const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => undefined); };
+  const drag = (e: React.PointerEvent) => {
+    e.preventDefault(); const move = (m: PointerEvent) => setWidth(Math.min(640, Math.max(280, window.innerWidth - m.clientX)));
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  return { collapsed, setCollapsed, width, full, toggleFull, drag, setWidth };
+}
+
+function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
   const v = useView();
   return (
     <div className="toolbar">
@@ -13,7 +54,10 @@ function Toolbar() {
       <button className={`btn ${v.explode ? 'on' : ''}`} onClick={() => setView({ explode: !v.explode })}>Exploded view</button>
       <button className={`btn ${v.cutaway ? 'on' : ''}`} onClick={() => setView({ cutaway: !v.cutaway })}>Cutaway</button>
       {([['a', 'Lab'], ['b', 'Studio'], ['c', 'Overlay']] as const).map(([id, name]) => <button key={id} className={`btn ${v.look === id ? 'on' : ''}`} title={id === 'c' ? 'Illustration overlay: flat colour-coding (blue = schematic convention, not blood colour)' : `${name} lighting preset`} onClick={() => { try { window.localStorage.setItem('ecmo.look', id); } catch { /* ignore */ } setView({ look: id }); }}>{name}</button>)}
+      <button className={`btn ${v.focus ? 'on' : ''}`} disabled={!v.selected} title="Frame the selected part and fade the rest (key F). Click a part first." onClick={() => setView({ focus: !v.focus })}>Focus</button>
       <button className={`btn ${v.labels ? 'on' : ''}`} onClick={() => setView({ labels: !v.labels })}>Labels</button>
+      <button className={`btn ${L.collapsed ? '' : 'on'}`} aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)} title="Show or hide the side panel (more room for the machine)">Panel</button>
+      <button className={`btn ${L.full ? 'on' : ''}`} aria-pressed={L.full} onClick={L.toggleFull} title="Full-screen mode">Full screen</button>
     </div>
   );
 }
@@ -30,6 +74,7 @@ function TimeBar({ sim }: { sim: SimController }) {
 }
 export function App() {
   const sim = useMemo(() => new SimController(), []);
+  useMachineKeyboard(sim); const L = useLayout();
   useEffect(() => { // optional deep-link to a view, e.g. ?cam=pump&explode=1&cutaway=1&select=oxygenator (used for documentation screenshots)
     const q = new URLSearchParams(location.search); const cam = q.get('cam');
     setView({ ...(cam ? { camera: cam } : {}), explode: q.get('explode') === '1', cutaway: q.get('cutaway') === '1', selected: q.get('select') });
@@ -37,10 +82,11 @@ export function App() {
   useEffect(() => { sim.start(); (window as any).__sim = sim; return () => sim.stop(); }, [sim]);
   return (
     <SimCtx.Provider value={sim}>
-      <div className="app">
+      <div className={`app ${L.collapsed ? 'nopanel' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>
         <div className="banner"><b>Educational simulation only.</b> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</div>
-        <div className="stage"><Scene /><Toolbar /><TimeBar sim={sim} /></div>
-        <SidePanel />
+        <div className="stage"><Scene /><Toolbar L={L} /><TimeBar sim={sim} /></div>
+        {!L.collapsed && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}
+        {!L.collapsed && <SidePanel />}
         <Graphs />
       </div>
     </SimCtx.Provider>

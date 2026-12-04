@@ -45,6 +45,7 @@ function Chart({ metric, onMetric }: { metric: string; onMetric: (m: string) => 
   );
 }
 export function Graphs() {
-  const [ms, setMs] = useState(DEFAULTS);
-  return <div className="graphs">{ms.map((m, i) => <Chart key={i} metric={m} onMetric={(v) => setMs(ms.map((x, j) => (j === i ? v : x)))} />)}</div>;
+  const [ms, setMs] = useState<string[]>(() => { try { const v = JSON.parse(window.localStorage.getItem('ecmo.graphs') ?? 'null'); return Array.isArray(v) && v.length === 4 && v.every((x) => typeof x === 'string') ? v : DEFAULTS; } catch { return DEFAULTS; } }); // pinned graphs persist
+  const pin = (next: string[]) => { setMs(next); try { window.localStorage.setItem('ecmo.graphs', JSON.stringify(next)); } catch { /* storage unavailable */ } };
+  return <div className="graphs">{ms.map((m, i) => <Chart key={i} metric={m} onMetric={(v) => pin(ms.map((x, j) => (j === i ? v : x)))} />)}</div>;
 }
