@@ -2,15 +2,16 @@
 // Run: node --experimental-strip-types scripts/validation-report.ts
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 
-interface R { id: string; title: string; cls: string; unit: string; expected: string; actual: string; errPct: number | null; tol: string; pass: boolean; originalPass?: boolean; amendment?: string; source: string; note?: string; known?: boolean }
+interface R { id: string; title: string; cls: string; unit: string; expected: string; actual: string; errPct: number | null; tol: string; pass: boolean; originalPass?: boolean; amendment?: string; source: string; note?: string; known?: boolean; grp?: string }
 interface S { id: string; title: string; xLabel: string; yLabel: string; lines: { name: string; x: number[]; y: number[]; style?: string }[] }
 const dir = 'docs/validation/results';
 const results: R[] = [], series: S[] = [];
-for (const f of ['chemistry', 'circuit', 'system']) {
+const GRP: Record<string, string> = { architecture: 'X', interaction: 'Y' }; // their ids (A1.., I1..) collide with the physiology groups, so they get their own sections
+for (const f of ['chemistry', 'circuit', 'system', 'recirculation', 'oxygen', 'architecture', 'interaction']) {
   const p = `${dir}/${f}.json`;
   if (!existsSync(p)) continue;
   const d = JSON.parse(readFileSync(p, 'utf8'));
-  results.push(...d.results); series.push(...d.series);
+  for (const r of d.results) results.push(GRP[f] ? { ...r, grp: GRP[f] } : r); series.push(...d.series);
 }
 mkdirSync('docs/validation/figures', { recursive: true });
 
@@ -42,8 +43,8 @@ const cnt = (f: (r: R) => boolean) => results.filter(f).length;
 const status = (r: R) => (r.pass ? 'PASS' : r.known ? 'KNOWN FAIL' : 'FAIL');
 const byCls: Record<string, R[]> = {};
 for (const r of results) (byCls[r.cls] ??= []).push(r);
-const sectionOf = (id: string) => id.match(/^[A-Z]/)![0];
-const names: Record<string, string> = { A: 'A. Identities and units', B: 'B. O₂–haemoglobin dissociation', C: 'C. CO₂ transport and acid–base', D: 'D. Native lung / whole body', E: 'E. Conservation', F: 'F. Circuit mechanics', G: 'G. Membrane oxygenator', H: 'H. VV-ECMO system behaviour', I: 'I. Transient response', J: 'J. Numerical stability', K: 'K. Interactions' };
+const sectionOf = (r: R) => r.grp ?? r.id.match(/^[A-Z]/)![0];
+const names: Record<string, string> = { A: 'A. Identities and units', B: 'B. O₂–haemoglobin dissociation', C: 'C. CO₂ transport and acid–base', D: 'D. Native lung / whole body', E: 'E. Conservation', F: 'F. Circuit mechanics', G: 'G. Membrane oxygenator', H: 'H. VV-ECMO system behaviour', I: 'I. Transient response', J: 'J. Numerical stability', K: 'K. Interactions', O: 'O. Oxygen content and delivery', R: 'R. Mechanistic recirculation', X: 'Software architecture and asset contracts (not physiology)', Y: 'Interaction and education layer (not physiology)' };
 
 let md = `# ECMO 3D Lab — Quantitative Validation Report (generated)
 
@@ -76,7 +77,7 @@ for (const r of open) md += `| ${r.id} | ${status(r)}${r.originalPass === false 
 
 md += `\n## 3. All checks (actual vs expected)\n`;
 for (const sec of Object.keys(names)) {
-  const rs = results.filter((r) => sectionOf(r.id) === sec);
+  const rs = results.filter((r) => sectionOf(r) === sec);
   if (!rs.length) continue;
   md += `\n### ${names[sec]}\n\n| ID | Class | Check | Actual | Expected | Error | Tolerance | Status | Source |\n|---|---|---|---|---|---|---|---|---|\n`;
   for (const r of rs) md += `| ${r.id} | ${r.cls} | ${r.title.replace(/\|/g, '/')} | ${r.actual.replace(/\|/g, '/')} ${r.unit} | ${r.expected} | ${r.errPct == null ? '—' : r.errPct.toFixed(2) + ' %'} | ${r.tol} | ${status(r)} | ${r.source.replace(/\|/g, '/')} |\n`;
