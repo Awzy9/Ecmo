@@ -45,8 +45,10 @@ describe('D  native lung / whole body steady state', () => {
     for (const pt of pts) {
       const lab = { cardiacOutputLpm: pt.co, shunt: pt.shunt, hb: pt.hb, vo2: pt.vo2, vco2: 0.8 * pt.vo2, fio2: pt.fio2, minuteVentilationLpm: 6, deadSpaceFraction: 0.3 };
       const { o, e } = steady(lab, {}, {}, IDEAL);
-      const ref = referenceSteadyState({ co: pt.co, shunt: pt.shunt, hb: pt.hb, be: 0, tempC: 37, vo2: pt.vo2, vco2: 0.8 * pt.vo2, veLpm: 6, vdvt: 0.3, fio2: pt.fio2, qEc: 0, recirc: 0, sweepLpm: 0, fdo2: 1 });
       const y = (e as any).y as Float64Array;
+      // The engine has no thermoregulation: body temperature floats with metabolic rate, and VO₂/VCO₂ scale with Q10 (=2). The reference is given the engine's settled Tb and the same scaling [AMENDED D8: comparison at the engine's own temperature]
+      const tb = y[13], mScale = Math.pow(2, (tb - 37) / 10);
+      const ref = referenceSteadyState({ co: pt.co, shunt: pt.shunt, hb: pt.hb, be: 0, tempC: tb, vo2: pt.vo2 * mScale, vco2: 0.8 * pt.vo2 * mScale, veLpm: 6, vdvt: 0.3, fio2: pt.fio2, qEc: 0, recirc: 0, sweepLpm: 0, fdo2: 1 });
       wc = Math.max(wc, Math.abs(y[2] - ref.caO2) / ref.caO2, Math.abs(y[0] - ref.cvO2) / Math.abs(ref.cvO2), Math.abs(y[3] - ref.caCO2) / ref.caCO2, Math.abs(y[1] - ref.cvCO2) / ref.cvCO2);
       wp = Math.max(wp, Math.abs(o.paCO2Alveolar - ref.alvPCO2));
       n++;
@@ -84,7 +86,7 @@ describe('G  membrane oxygenator', () => {
     const run = (q: number, sweep: number, fd = 1) => solveOxygenator({ cO2: st.cO2, cCO2: st.cCO2, qLpm: q, params: p }, { dlO2: DL_O2_NOMINAL, dlCO2: DL_CO2_NOMINAL, sweepLpm: sweep, fdo2: fd });
     const r = run(5, 5);
     relTol({ id: 'G1', title: 'ISO-7199-type inlet (SO₂ 65 %, Hb 12, PCO₂ 45), 5 L/min: O₂ transfer vs rated 325 mL/min', cls: 'CALIBRATION', unit: 'mL/min', source: 'Pulse VV-ECMO paper (Sci Rep 2026) Table/Methods: rated 325 mL/min at 5 L/min; D_L,O₂ calibrated here' }, r.o2Transfer, 325, 0.03);
-    relTol({ id: 'G2', title: 'Same inlet, sweep 5 L/min: CO₂ transfer vs rated 250 mL/min', cls: 'CALIBRATION', unit: 'mL/min', source: 'Pulse VV-ECMO paper: rated 250 mL/min; D_L,CO₂ = 40 CALIBRATED to the rated value under crossflow gas topology (Pulse paper's 14 applies to a well-mixed gas phase) [AMENDED]' }, r.co2Removal, 250, 0.10);
+    relTol({ id: 'G2', title: 'Same inlet, sweep 5 L/min: CO₂ transfer vs rated 250 mL/min', cls: 'CALIBRATION', unit: 'mL/min', source: 'Pulse VV-ECMO paper: rated 250 mL/min; D_L,CO₂ = 40 CALIBRATED to the rated value under crossflow gas topology (the Pulse paper value 14 applies to a well-mixed gas phase) [AMENDED]' }, r.co2Removal, 250, 0.10);
     bool({ id: 'G3', title: 'Outlet SO₂ ≥ 99 % at 2 L/min (blood-side-limited behaviour)', cls: 'QUALITATIVE', unit: '', source: 'Schmidt 2013; device physics' }, run(2, 5).outState.so2 >= 0.99);
     const sw = [0.5, 1, 2, 4, 6, 8, 10, 12, 15], co = sw.map((s) => run(4.5, s).co2Removal);
     let mono = true, conc = true; for (let i = 1; i < co.length; i++) { if (co[i] < co[i - 1] - 1e-6) mono = false; }

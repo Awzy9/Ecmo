@@ -31,7 +31,9 @@ export const ZERO_FAULTS: FaultState = {
 
 // ---- model constants (registered in PHYSIOLOGY_MODEL.md) ----
 const ART_FRACTION = 0.25;           // arterial share of circulating volume (assumption A-3)
-export const TISSUE_CO2_EQ_L = 2.0;  // fast tissue CO2 store as equivalent blood volume (parameter P-7, CALIBRATED to I1)
+/** Alveolar gas capacity at constant lung volume (FRC, STPD dry mL). Partial pressure = n/N_REF·(PB−PH2O) (EQ-31b): equals the mixture fraction while ventilated; falls below it when the airway is closed and gas is absorbed. */
+export const N_REF = FRC_BTPS_ML * btpsToStpdDry();
+export const TISSUE_CO2_EQ_L = 1.2;  // fast tissue CO2 store as equivalent blood volume (parameter P-7, CALIBRATED to I1)
 const Q10 = 2.0;                     // metabolic Q10 (EQ-70)
 const J_PER_ML_O2 = 20.1;            // J/mL O2 (EQ-71)
 const RHO_C_BLOOD_W = 1.06 * 3617 / 60; // W per (L/min·K) (EQ-72)
@@ -103,6 +105,7 @@ export class TransparentEngine implements PhysiologyEngine {
       for (let k = 0; k < 10; k++) {
         this.pinFast();
         this.substep(5);
+        this.pinFast(); // re-pin fast states: 5 s RK4 steps are unstable for the 0.35 s vein-patency lag
         this.pinCircuit();
       }
       const now = this.snapshotKey();
@@ -115,7 +118,7 @@ export class TransparentEngine implements PhysiologyEngine {
   private pinFast() {
     this.y[S.omega] = this.targetOmega();
     const lab = this.inputs.lab, geo = makeGeometry(lab.drainFr, lab.returnFr);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       const ctx = this.flowContext(this.y[S.omega], clamp(this.y[S.patency], 0, 1));
       const ptm = ctx.hemo.pSite - openEntryDp(geo, Math.max(ctx.qp, 0)) - EXTERNAL_PRESSURE;
       this.y[S.patency] = 0.5 * this.y[S.patency] + 0.5 * patencyTarget(ptm);
@@ -282,9 +285,9 @@ export class TransparentEngine implements PhysiologyEngine {
     const co = Math.max(ctx0.hemo.co, 1e-6);
     const bpBody = this.bloodParams(y[S.Tb]);
     const cpaO2 = ((co - ctx0.qNet) * y[S.cvO2] + ctx0.qNet * y[S.retO2]) / co;
-    const nTot = y[S.nO2] + y[S.nCO2] + y[S.nN2];
+    const nRef = N_REF;
     const dl = this.diffLimited ? DL_O2_NORMAL * lab.lungFunction : Infinity;
-    const cap = endCapillary(cpaO2, y[S.nO2] / nTot, y[S.nCO2] / nTot, bpBody, dl, co * (1 - lab.shunt));
+    const cap = endCapillary(cpaO2, y[S.nO2] / nRef, y[S.nCO2] / nRef, bpBody, dl, co * (1 - lab.shunt));
     let ox: OxResult | null = null;
     const tOut = y[S.Tb] + HX_EFFECTIVENESS * (y[S.Tw] - y[S.Tb]);
     if (ctx0.qp > 0.05) {
@@ -378,8 +381,8 @@ export class TransparentEngine implements PhysiologyEngine {
     const pre = gasStateFromContents(y[S.preO2], y[S.preCO2], bp);
     const post = gasStateFromContents(y[S.oxO2], y[S.oxCO2], bpOx);
     const pw = PB_DEFAULT - PH2O;
-    const nTot = y[S.nO2] + y[S.nCO2] + y[S.nN2];
-    const pAO2 = y[S.nO2] / nTot * pw, pACO2 = y[S.nCO2] / nTot * pw;
+    const nRef = N_REF;
+    const pAO2 = y[S.nO2] / nRef * pw, pACO2 = y[S.nCO2] / nRef * pw;
     const sensed = core.sensed;
     const forc = this.lastForc;
     const flowing = ctx.qp > 0.05;
