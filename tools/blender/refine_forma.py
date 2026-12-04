@@ -92,7 +92,33 @@ def join(objs, name):
     o.data.name = name
     return o
 
-AO_PARTS = {'console_body'}   # parts that get baked per-vertex ambient occlusion (multiplies base colour at runtime)
+AO_PARTS = set()                 # parts that get baked per-vertex AO (cheap secondary assets)
+AO_TEX_PARTS = {'console_body': 1024, 'oxy_cap_top': 512, 'oxy_cap_bottom': 512}  # hero parts: UV-unwrapped AO texture -> public/models/ao/<part>_ao.png (decision: ChatGPT consult, 'B')
+AO_FLIP = set()   # parts whose recalculated normals point inward (none confirmed)
+AO_DIR = os.path.join(OUT, 'ao')
+
+def bake_texture_ao(o, name, size=1024, samples=48):
+    """Smart-UV unwrap the part and bake LOCAL ambient occlusion (the part alone: no shadows from detachable neighbours, so
+    exploded/cutaway views stay correct) with Cycles into a greyscale PNG. The PNG is applied as aoMap at runtime (Glb.tsx AO_TEX)."""
+    os.makedirs(AO_DIR, exist_ok=True)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=(name in AO_FLIP))   # mirrored parts can have inverted faces -> all-black AO
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    img = bpy.data.images.new(name + '_ao', size, size, alpha=False); img.colorspace_settings.name = 'Non-Color'
+    for m in o.data.materials:
+        m.use_nodes = True; nt = m.node_tree
+        tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = img; nt.nodes.active = tn
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.device = 'CPU'
+    if sc.world is None: sc.world = bpy.data.worlds.new('w')
+    sc.world.light_settings.distance = 0.08   # local AO reach (m): contact darkening only, not global occlusion
+    sc.cycles.bake_type = 'AO'; sc.render.bake.margin = 6; sc.render.bake.use_clear = True
+    bpy.ops.object.bake(type='AO')
+    img.filepath_raw = os.path.join(AO_DIR, name + '_ao.png'); img.file_format = 'PNG'; img.save()
+    for m in o.data.materials:   # keep the exported materials free of the bake helper node
+        for n in [n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE']: m.node_tree.nodes.remove(n)
+    print('AO texture', name, size, 'px ->', img.filepath_raw)
 
 def bake_vertex_ao(o, samples=64, dist=0.12, strength=0.8, seed=7):
     """Per-vertex AO by cosine-weighted hemisphere ray casting against the part itself. Stored as colour attribute 'AO' (grey).
@@ -121,8 +147,21 @@ def bake_vertex_ao(o, samples=64, dist=0.12, strength=0.8, seed=7):
     o.data.color_attributes.active_color = ca
     vals = list(ao.values()); print('AO', o.name, len(vals), 'verts, min/mean', round(min(vals), 3), round(sum(vals) / len(vals), 3))
 
+TOPO = {}
+def record_topology(o, fname):
+    """Index-based edge topology of the part exactly as exported (Blender mesh, before glTF vertex splitting). Written to tools/blender/topology_report.json."""
+    dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg); me = ev.to_mesh(); bm = bmesh.new(); bm.from_mesh(me)
+    TOPO[fname] = {'verts': len(bm.verts), 'nonManifoldEdges': sum(1 for e in bm.edges if len(e.link_faces) > 2), 'boundaryEdges': sum(1 for e in bm.edges if len(e.link_faces) == 1)}
+    bm.free(); ev.to_mesh_clear()
+    import json
+    path = os.path.join(ROOT, 'tools', 'blender', 'topology_report.json')
+    old = json.load(open(path)) if os.path.exists(path) else {}
+    old.update(TOPO); json.dump(old, open(path, 'w'), indent=1, sort_keys=True)
+
 def export(o, fname):
+    record_topology(o, fname)
     if fname in AO_PARTS: bake_vertex_ao(o)
+    if fname in AO_TEX_PARTS: bake_texture_ao(o, fname, AO_TEX_PARTS[fname])
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, fname + '.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
                               export_materials='EXPORT', export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)

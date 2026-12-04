@@ -79,7 +79,15 @@ def barb(name, r, length, m, loc, rot, ribs=3):
         z0 = length * (0.25 + 0.7 * i / ribs); prof += [(r * 0.95, z0), (r * 1.12, z0 + length * 0.05), (r * 0.95, z0 + length * 0.12)]
     prof += [(r * 0.95, length)]
     return lathe(name, prof, m, 36, loc, rot)
+def weld_poles(o, dist=1e-4):
+    """Lathe profiles touching the axis leave r=1e-5 vertex rings (degenerate quads, boundary edges). Weld them; real rim openings remain."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+    bmesh.ops.dissolve_degenerate(bm, dist=dist, edges=bm.edges); bm.to_mesh(o.data); bm.free()
+
 def export(objs, fname):
+    for o in objs:
+        if o.type == 'MESH': weld_poles(o)
     for o in bpy.context.scene.objects: o.select_set(False)
     for o in objs: o.select_set(True)
     os.makedirs(OUT, exist_ok=True)

@@ -1,0 +1,62 @@
+{
+ "bubble_detector": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 778
+ },
+ "clamp_body": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 786
+ },
+ "clamp_handle": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 1612
+ },
+ "connector": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 3744
+ },
+ "console_body": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 4272
+ },
+ "flow_probe": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 1336
+ },
+ "impeller": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 2362
+ },
+ "oxy_cap_bottom": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 4003
+ },
+ "oxy_cap_top": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 4003
+ },
+ "oxy_shell": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 7188
+ },
+ "pump_cover": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 6220
+ },
+ "transducer": {
+  "boundaryEdges": 0,
+  "nonManifoldEdges": 0,
+  "verts": 1808
+ }
+}
