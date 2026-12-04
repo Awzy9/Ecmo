@@ -3,7 +3,7 @@ import { SimController } from './sim/store.ts';
 import { SimCtx, useSimVersion, useView, setView } from './sim/context.tsx';
 import { Scene, CAMERAS } from './scene/Scene.tsx';
 import { Graphs } from './ui/Graphs.tsx';
-import { SidePanel } from './ui/Panels.tsx';
+import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
 import { getView } from './sim/context.tsx';
 
@@ -74,7 +74,7 @@ function TimeBar({ sim }: { sim: SimController }) {
 }
 export function App() {
   const sim = useMemo(() => new SimController(), []);
-  useMachineKeyboard(sim); const L = useLayout();
+  useMachineKeyboard(sim); const L = useLayout(); const phone = usePhone(); const [bannerOpen, setBannerOpen] = useState(false);
   useEffect(() => { // optional deep-link to a view, e.g. ?cam=pump&explode=1&cutaway=1&select=oxygenator (used for documentation screenshots)
     const q = new URLSearchParams(location.search); const cam = q.get('cam');
     setView({ ...(cam ? { camera: cam } : {}), explode: q.get('explode') === '1', cutaway: q.get('cutaway') === '1', selected: q.get('select') });
@@ -83,11 +83,11 @@ export function App() {
   return (
     <SimCtx.Provider value={sim}>
       <div className={`app ${L.collapsed ? 'nopanel' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>
-        <div className="banner"><b>Educational simulation only.</b> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</div>
+        <div className={`banner ${bannerOpen ? 'open' : ''}`}><b>Educational simulation only.</b><span className="b-short"> Fictional model · <b>not clinically validated</b>. <button className="linkbtn" onClick={() => setBannerOpen(!bannerOpen)} aria-expanded={bannerOpen}>{bannerOpen ? 'Less' : 'More'}</button></span><span className="b-long"> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</span></div>
         <div className="stage"><Scene /><Toolbar L={L} /><TimeBar sim={sim} /></div>
         {!L.collapsed && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}
         {!L.collapsed && <SidePanel />}
-        <Graphs />
+        {!phone && <Graphs />}
       </div>
     </SimCtx.Provider>
   );

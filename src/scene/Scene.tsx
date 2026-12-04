@@ -63,6 +63,9 @@ function ContextGuard() {
 function Rig() {
   const v = useView(); const controls = useThree((s) => s.controls) as any; const { camera } = useThree();
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null); const scene = useThree((s) => s.scene);
+  // keep the horizontal field of view of a 1.6:1 desktop window when the view is narrower (portrait phones), so the machine is not cropped
+  const size = useThree((st) => st.size);
+  useEffect(() => { const cam = camera as THREE.PerspectiveCamera, a = size.width / Math.max(size.height, 1); const BASE = 38, REF = 1.6; const h = Math.tan(THREE.MathUtils.degToRad(BASE) / 2) * REF; cam.fov = a < REF ? Math.min(THREE.MathUtils.radToDeg(2 * Math.atan(h / a)), 80) : BASE; cam.updateProjectionMatrix(); }, [size.width, size.height, camera]);
   useEffect(() => { const c = CAMERAS[v.camera]; if (c) goal.current = { pos: new THREE.Vector3(...c.pos), target: new THREE.Vector3(...c.target) }; }, [v.camera]);
   useEffect(() => { if (v.focus && v.selected && controls) { const g = frameGoal(scene, v.selected, camera as THREE.PerspectiveCamera, controls.target); if (g) goal.current = g; } }, [v.focus, v.selected]);
   useFrame(() => {

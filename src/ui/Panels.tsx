@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Graphs } from './Graphs.tsx';
 import { useSim, useSimVersion, useView, setView } from '../sim/context.tsx';
 import { PRESETS } from '../sim/presets.ts';
 import { fmt } from '../format.ts';
@@ -273,14 +274,21 @@ function TourTab() {
   );
 }
 
+/** True at phone width, where the graphs live in a drawer tab instead of under the 3D view. */
+export function usePhone(): boolean {
+  const q = '(max-width:700px)'; const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
+  return m;
+}
 export function SidePanel() {
-  const [tab, setTab] = useState<'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid'>('machine'); const v = useView();
+  const phone = usePhone();
+  const [tab, setTab] = useState<'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid' | 'graphs'>('machine'); const v = useView();
   const t = v.selected && tab !== 'inspect' ? undefined : undefined; void t;
   const Tab = ({ id, label }: { id: typeof tab; label: string }) => <button role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>;
   return (
     <div className="side">
-      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" /><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" /></div>
-      {tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}
+      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" /><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" />{phone && <Tab id="graphs" label="Graphs" />}</div>
+      {tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}{tab === 'graphs' && phone && <div className="pane gpane"><Graphs /></div>}
     </div>
   );
 }
