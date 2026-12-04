@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { useSim, useSimVersion, useView, setView } from '../sim/context.tsx';
 import { PRESETS } from '../sim/presets.ts';
 import { fmt } from '../format.ts';
+import { MACHINE_CONTROLS } from '../sim/machineKeys.ts';
+import { TOUR } from '../info/tour.ts';
+import { NODES, EDGES } from '../info/schematic.ts';
+import { PROBES, STATUS_LABEL, runProbe, direction, type Row } from '../info/causeEffect.ts';
 import { INFO, STATUS_TEXT } from '../info/components.ts';
 import type { FaultKey } from '../engine/types.ts';
 import { CANNULATION_PRESETS, type CannulationConfig } from '../engine/recirculation.ts';
@@ -22,19 +26,17 @@ const KV = ({ rows }: { rows: [string, string][] }) => <div className="kv">{rows
 
 function MachineTab() {
   const sim = useSim(); useSimVersion(); const o = sim.latest, c = sim.engine.getInputs().controls, s = o.sensed;
+  const focus = useView().focusCtl; const focusLabel = MACHINE_CONTROLS.find((x) => x.id === focus)?.label;
   const pc = (v: number | null) => (v == null ? '—' : (100 * v).toFixed(0) + ' %');
   return (
     <div className="pane">
-      <h3>Controls</h3>
-      <Slider label="Pump speed" value={c.rpm} min={0} max={5000} step={10} unit="rpm" digits={0} onChange={(v) => sim.setControls({ rpm: v })} />
-      <Slider label="Sweep gas flow" value={c.sweepLpm} min={0} max={15} step={0.1} unit="L/min" onChange={(v) => sim.setControls({ sweepLpm: v })} />
-      <Slider label="FdO₂" value={100 * c.fdo2} min={21} max={100} step={1} unit="%" digits={0} onChange={(v) => sim.setControls({ fdo2: v / 100 })} />
-      <Slider label="Water temperature" value={c.waterTempC} min={10} max={42} step={0.5} unit="°C" onChange={(v) => sim.setControls({ waterTempC: v })} />
-      <div className="row"><label>Clamps</label><span><label><input type="checkbox" checked={c.clampDrain} onChange={(e) => sim.setControls({ clampDrain: e.target.checked })} /> drainage</label>{' '}<label><input type="checkbox" checked={c.clampReturn} onChange={(e) => sim.setControls({ clampReturn: e.target.checked })} /> return</label></span><span /></div>
+      <h3>Controls (read-only)</h3>
+      <KV rows={[['Pump speed', fmt(c.rpm, 0, 'rpm')], ['Sweep gas flow', fmt(c.sweepLpm, 1, 'L/min')], ['FdO₂', fmt(100 * c.fdo2, 0, '%')], ['Water temperature', fmt(c.waterTempC, 1, '°C')], ['Drainage clamp', c.clampDrain ? 'closed' : 'open'], ['Return clamp', c.clampReturn ? 'closed' : 'open']]} />
+      <p className="note">Settings are changed on the 3D machine: drag a knob (Shift = fine), use the console touchscreen, or click a clamp. Keyboard: <kbd>[</kbd> <kbd>]</kbd> choose a control ({focusLabel ?? 'none selected'}), <kbd>↑</kbd><kbd>↓</kbd> adjust (Shift = fine), <kbd>Space</kbd> toggles a clamp, <kbd>A</kbd> acknowledges alarms, <kbd>Esc</kbd> clears.</p>
       <h3>Circuit (sensed values)</h3>
       <KV rows={[['Blood flow', fmt(s.flowLpm, 2, 'L/min')], ['Pump speed (actual)', fmt(o.rpmActual, 0, 'rpm')], ['P1 drainage', fmt(s.drainagePressure, 0, 'mmHg')], ['P2 pre-oxygenator', fmt(s.preOxPressure, 0, 'mmHg')], ['P3 post-oxygenator', fmt(s.postOxPressure, 0, 'mmHg')], ['Oxygenator ΔP', fmt(s.oxygenatorDp, 1, 'mmHg')], ['Pre-ox / post-ox SO₂', `${pc(o.preOx.so2)} / ${pc(o.postOx.so2)}`], ['Post-ox PO₂', fmt(o.postOx.po2, 0, 'mmHg')], ['Membrane O₂ transfer', fmt(o.o2TransferMlMin, 0, 'mL/min')], ['Membrane CO₂ removal', fmt(o.co2RemovalMlMin, 0, 'mL/min')], ['Exhaust gas PCO₂', fmt(o.sweepExhaustPco2, 0, 'mmHg')], ['Recirculation (Fick est.)', fmt(o.recirculationFick, 2)], ['ECMO flow / CO', fmt(o.ecmoFlowOverCO, 2)], ['Vein patency', fmt(o.venousPatency, 2)]]} />
       <h3>Modelled body (fictional)</h3>
-      <KV rows={[['PaO₂', fmt(o.arterial.po2, 0, 'mmHg')], ['PaCO₂', fmt(o.arterial.pco2, 1, 'mmHg')], ['Arterial pH', fmt(o.arterial.ph, 3)], ['SaO₂', pc(o.arterial.so2)], ['HCO₃⁻', fmt(o.hco3, 1, 'mmol/L')], ['Mixed venous SO₂', pc(o.venous.so2)], ['Mixed venous PO₂', fmt(o.venous.po2, 0, 'mmHg')], ['Cardiac output', fmt(o.cardiacOutputLpm, 2, 'L/min')], ['MAP', fmt(o.mapMmHg, 0, 'mmHg')], ['CVP', fmt(o.cvpMmHg, 1, 'mmHg')], ['DO₂', fmt(o.do2MlMin, 0, 'mL/min')], ['O₂ extraction', pc(o.o2ExtractionRatio)], ['Lactate', fmt(o.lactate, 1)], ['Body temperature', fmt(o.bodyTempC, 2, '°C')]]} />
+      <KV rows={[['PaO₂', fmt(o.arterial.po2, 0, 'mmHg')], ['PaCO₂', fmt(o.arterial.pco2, 1, 'mmHg')], ['Arterial pH', fmt(o.arterial.ph, 3)], ['SaO₂', pc(o.arterial.so2)], ['CaO₂ (O₂ content)', fmt(o.arterial.cO2, 1, 'mL/dL')], ['HCO₃⁻', fmt(o.hco3, 1, 'mmol/L')], ['Mixed venous SO₂', pc(o.venous.so2)], ['Mixed venous PO₂', fmt(o.venous.po2, 0, 'mmHg')], ['Cardiac output', fmt(o.cardiacOutputLpm, 2, 'L/min')], ['MAP', fmt(o.mapMmHg, 0, 'mmHg')], ['CVP', fmt(o.cvpMmHg, 1, 'mmHg')], ['DO₂', fmt(o.do2MlMin, 0, 'mL/min')], ['O₂ extraction', pc(o.o2ExtractionRatio)], ['Lactate', fmt(o.lactate, 1)], ['Body temperature', fmt(o.bodyTempC, 2, '°C')]]} />
       <p className="note">“—” means the quantity is not modelled or cannot be reliably calculated in this state.</p>
       <h3>Alarms</h3>
       {o.alarms.filter((a) => a.active).length === 0 && <p className="note">No active alarms.</p>}
@@ -152,14 +154,126 @@ function ValidationTab() {
   );
 }
 
+
+function WhatChanges() {
+  const sim = useSim(); const [pid, setPid] = useState(PROBES[0].id); const [rows, setRows] = useState<Row[] | null>(null); const [busy, setBusy] = useState(false);
+  const run = () => { setBusy(true); setRows(null); window.setTimeout(() => { setRows(runProbe(sim.engine.getInputs(), PROBES.find((p) => p.id === pid)!)); setBusy(false); }, 40); }; // two steady-state solves block the UI for a few seconds: show the busy state first
+  return (
+    <div>
+      <h3>What changes in the model?</h3>
+      <p className="note">Pick a change. The model is run to steady state twice from the current settings (with and without the change) and the engine outputs are compared. Nothing is assumed in advance, so plateaus and exceptions show as they occur. Your machine settings are not touched.</p>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <select value={pid} onChange={(e) => { setPid(e.target.value); setRows(null); }}>{PROBES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+        <button className="btn" disabled={busy} onClick={run}>{busy ? 'Computing…' : 'Compare'}</button>
+      </div>
+      {rows && <table className="kvt" style={{ width: '100%', marginTop: 6, fontSize: 12 }}><tbody>
+        {rows.map((r) => <tr key={r.label} title={`${r.stage} — ${STATUS_LABEL[r.status]}`}><td>{r.label}</td><td>{fmt(r.before, r.digits, r.unit)}</td><td>{direction(r)}</td><td>{fmt(r.after, r.digits, r.unit)}</td><td className="note">{r.status}</td></tr>)}
+      </tbody></table>}
+      {rows && <p className="note">Steady-state values before → after, other settings held. Right column: model status (V checked against a published relation, S simplified, C contains calibrated parameters, E experimental). Hover a row for the model stage. A model result, not a clinical expectation.</p>}
+    </div>
+  );
+}
+
+function OxProfile() {
+  const o = useSim().latest; const p = o.oxProfile;
+  if (!p) return <p className="note">Blood PO₂/PCO₂ along the membrane: — (no blood flow)</p>;
+  const W = 300, H = 110, X = (i: number) => 34 + (i / (p.po2.length - 1)) * (W - 68);
+  const line = (v: number[], lo: number, hi: number) => v.map((y, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${(H - 18 - ((y - lo) / Math.max(hi - lo, 1e-6)) * (H - 34)).toFixed(1)}`).join(' ');
+  const r = (v: number[]) => [Math.min(...v), Math.max(...v)];
+  const [a, b] = r(p.po2), [c, d] = r(p.pco2);
+  return (
+    <div>
+      <h3>Blood gas along the membrane (model slices)</h3>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', maxWidth: 360 }} role="img" aria-label="Blood PO2 and PCO2 from oxygenator inlet to outlet">
+        <path d={line(p.po2, a, b)} fill="none" stroke="#ff9f43" strokeWidth="2" /><path d={line(p.pco2, c, d)} fill="none" stroke="#7fd1ff" strokeWidth="2" strokeDasharray="4 3" />
+        <text x="2" y="12" fontSize="9" fill="#ff9f43">PO₂ {b.toFixed(0)}</text><text x="2" y={H - 20} fontSize="9" fill="#ff9f43">{a.toFixed(0)}</text>
+        <text x={W - 2} y="12" fontSize="9" fill="#7fd1ff" textAnchor="end">PCO₂ {d.toFixed(1)}</text><text x={W - 2} y={H - 20} fontSize="9" fill="#7fd1ff" textAnchor="end">{c.toFixed(1)}</text>
+        <text x="34" y={H - 4} fontSize="9" fill="#9ab">blood inlet</text><text x={W - 34} y={H - 4} fontSize="9" fill="#9ab" textAnchor="end">blood outlet</text>
+      </svg>
+      <p className="note">Solid: PO₂, dashed: PCO₂ (mmHg, each on its own scale, min–max shown at the sides). From the engine’s {p.po2.length - 1}-slice crossflow membrane model (calibrated parameters); it describes the model, not real fibre geometry. PCO₂ can rise at first because oxygenating haemoglobin releases CO₂ (Haldane effect) before gas removal lowers it.</p>
+    </div>
+  );
+}
+
+function Schematic() {
+  const sim = useSim(); const o = sim.latest; const c = sim.engine.getInputs().controls;
+  const W = 330, bw = 74, bh = 40, gx = (W - 4 * bw) / 3, pos = (n: typeof NODES[number]) => ({ x: n.col * (bw + gx), y: 14 + n.row * 54 });
+  const at = (id: string) => pos(NODES.find((n) => n.id === id)!);
+  return (
+    <div>
+      <h3>Linked cause–effect map</h3>
+      <svg viewBox={`0 0 ${W} 232`} style={{ width: '100%', maxWidth: 380 }} role="img" aria-label="Which model quantities feed which">
+        {['Settings', 'Circuit', 'Membrane', 'Blood / body'].map((t, i) => <text key={t} x={i * (bw + gx) + bw / 2} y="8" fontSize="8" fill="#9ab" textAnchor="middle">{t}</text>)}
+        {EDGES.map((e) => { const a = at(e.from), b = at(e.to); return <line key={e.from + e.to} x1={a.x + bw} y1={a.y + bh / 2} x2={b.x} y2={b.y + bh / 2} stroke="#5d7a8c" strokeWidth="1"><title>{e.eq}</title></line>; })}
+        {NODES.map((n) => { const p = pos(n); return (
+          <g key={n.id} transform={`translate(${p.x},${p.y})`}><title>{`${n.label} — model status ${n.status}`}</title>
+            <rect width={bw} height={bh} rx="4" fill="#12202b" stroke="#35566b" />
+            <text x={bw / 2} y="14" fontSize="7.5" fill="#cfe" textAnchor="middle">{n.label}</text>
+            <text x={bw / 2} y="29" fontSize="10" fontWeight="bold" fill="#fff" textAnchor="middle">{fmt(n.get(o, c), n.digits, n.unit)}</text>
+            <text x={bw - 4} y="37" fontSize="7" fill="#ff9f43" textAnchor="end">{n.status}</text>
+          </g>); })}
+      </svg>
+      <p className="note">Values are live engine outputs. A line means one quantity enters the calculation of the other (hover for the equation); it says nothing about the size or direction of a change. Use “What changes” for the measured response. Status: S simplified, C contains calibrated parameters.</p>
+    </div>
+  );
+}
+
+/** Schematic of venous access: a vein whose width follows the engine's patency, drainage and return cannula tips, and the engine's recirculation fraction. Not anatomy, not to scale. */
+function AccessSchematic() {
+  const o = useSim().latest; const pat = o.venousPatency, rec = o.recirculationEffective, q = o.flowLpm;
+  const half = 8 + 22 * Math.min(Math.max(pat, 0), 1), cy = 60, rr = rec == null ? null : Math.min(Math.max(rec, 0), 1);
+  return (
+    <div>
+      <h3>Venous access schematic (simplified)</h3>
+      <svg viewBox="0 0 300 120" style={{ width: '100%', maxWidth: 360 }} role="img" aria-label="Vein with drainage and return cannula tips">
+        <path d={`M10,${cy - half} L290,${cy - half} L290,${cy + half} L10,${cy + half} Z`} fill="#3a2230" stroke="#8a5a72" />
+        <line x1="10" y1={cy + 4} x2="95" y2={cy + 4} stroke="#7fd1ff" strokeWidth="5" /><text x="12" y={cy + 20} fontSize="9" fill="#7fd1ff">drainage tip</text>
+        <line x1="10" y1={cy - 4} x2="170" y2={cy - 4} stroke="#ff9f43" strokeWidth="5" /><text x="120" y={cy - 10} fontSize="9" fill="#ff9f43">return tip</text>
+        {rr != null && <path d={`M170,${cy - 4} C190,${cy - 4} 190,${cy + 4} 100,${cy + 4}`} fill="none" stroke="#ffd36b" strokeWidth={1 + 6 * rr} opacity="0.8" markerEnd="" />}
+        <text x="150" y="112" fontSize="9" fill="#cdd" textAnchor="middle">vein width follows patency {fmt(pat, 2)}; yellow = recirculation {fmt(rec, 2)}; flow {fmt(q, 2, 'L/min')}</text>
+      </svg>
+      <p className="note">Illustration, not anatomy and not to scale. Width, yellow band thickness and numbers come from the engine’s venous-access model, which is experimental (qualitative only); recirculation here is the engine’s own value, not the saturation estimate.</p>
+    </div>
+  );
+}
+
+function TourTab() {
+  const sim = useSim(); useSimVersion(); const o = sim.latest;
+  const [i, setI] = useState(0); const [snap, setSnap] = useState<(number | null)[] | null>(null); const step = TOUR[i];
+  const go = (k: number) => { const n = (k + TOUR.length) % TOUR.length; setI(n); setSnap(null); setView({ camera: TOUR[n].camera, selected: TOUR[n].part, focus: false }); };
+  const vals = step.watch.map((w) => w.get(o));
+  return (
+    <div className="pane">
+      <h3>Guided tour · step {i + 1} of {TOUR.length}</h3>
+      <p className="note">Illustration for learning, using a fictional model and a generic machine. Not clinical guidance.</p>
+      <h3>{step.title}</h3>
+      <p>{step.text}</p>
+      <p className="note"><b>To explore:</b> {step.control}. Press “Snapshot”, change the control on the 3D machine, and compare.</p>
+      <h3>Live values from the model</h3>
+      <div className="kv">{step.watch.map((w, k) => [<span key={w.label + 'k'}>{w.label}</span>, <span key={w.label + 'v'}>{fmt(vals[k], w.digits, w.unit)}{snap && vals[k] != null && snap[k] != null ? `   (Δ ${((vals[k] as number) - (snap[k] as number) >= 0 ? '+' : '') + ((vals[k] as number) - (snap[k] as number)).toFixed(w.digits)} since snapshot)` : ''}</span>])}</div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+        <button className="btn" onClick={() => go(i - 1)}>◀ Back</button>
+        <button className="btn" onClick={() => go(i + 1)}>Next ▶</button>
+        <button className={`btn ${snap ? 'on' : ''}`} onClick={() => setSnap(snap ? null : vals)}>{snap ? 'Clear snapshot' : 'Snapshot'}</button>
+        <button className="btn" onClick={() => setView({ camera: step.camera, selected: step.part, focus: true })}>Focus part</button>
+      </div>
+      {step.id === 'oxy' && <OxProfile />}
+      {(step.id === 'drain' || step.id === 'return') && <AccessSchematic />}
+      <Schematic />
+      <WhatChanges />
+      <p className="note">“—” means the quantity is not modelled or cannot be reliably calculated in this state. Differences are computed from the same engine outputs; no outcome is assumed.</p>
+    </div>
+  );
+}
+
 export function SidePanel() {
-  const [tab, setTab] = useState<'machine' | 'inspect' | 'lab' | 'fault' | 'valid'>('machine'); const v = useView();
+  const [tab, setTab] = useState<'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid'>('machine'); const v = useView();
   const t = v.selected && tab !== 'inspect' ? undefined : undefined; void t;
-  const Tab = ({ id, label }: { id: typeof tab; label: string }) => <button className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>;
+  const Tab = ({ id, label }: { id: typeof tab; label: string }) => <button role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>;
   return (
     <div className="side">
-      <div className="tabs"><Tab id="machine" label="Machine" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" /><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" /></div>
-      {tab === 'machine' && <MachineTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}
+      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" /><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" /></div>
+      {tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}
     </div>
   );
 }
