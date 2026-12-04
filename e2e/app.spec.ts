@@ -81,3 +81,12 @@ test('E8 cutaway toggles and alarm acknowledge key does not throw', async ({ pag
   await page.keyboard.press('KeyA'); await page.waitForTimeout(500);
   expect(errors).toEqual([]);
 });
+
+test('E9 Focus is disabled without a selection and Escape clears the control focus', async ({ page }) => {
+  await open(page);
+  const focus = page.getByRole('button', { name: 'Focus', exact: true });
+  await expect(focus).toBeDisabled();
+  await page.keyboard.press('BracketRight');
+  await page.keyboard.press('Escape');
+  await expect(focus).toBeDisabled();
+});
