@@ -11,6 +11,8 @@ import { Glb } from './Glb.tsx';
 import { useSim, useView, setView, getView } from '../sim/context.tsx';
 import { useMaterials, type Mats } from './materials.tsx';
 import { drawScreen } from './touchscreen.ts';
+import { touchHit } from './touchscreen.ts';
+import { makeCircuitCurves, TUBE_R, TUBE_ID_RATIO, PART_SCALE } from './circuitPaths.ts';
 import { fmt } from '../format.ts';
 
 export const VIS_RPM = 1 / 40; // visual slow-motion: impeller turns at RPM/40 so that it is visible (documented in ASSET_REGISTER.md)
@@ -58,10 +60,10 @@ function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, 
 }
 
 // ------------------------------------------------------------------ tubing with blood + flow particles
-function Line({ curve, so2Of, mats, radius = 0.0095, count = 38 }: { curve: THREE.CatmullRomCurve3; so2Of: () => number; mats: Mats; radius?: number; count?: number }) {
+function Line({ curve, so2Of, mats, radius = TUBE_R, count = 38 }: { curve: THREE.CatmullRomCurve3; so2Of: () => number; mats: Mats; radius?: number; count?: number }) {
   const sim = useSim();
   const geoOuter = useMemo(() => new THREE.TubeGeometry(curve, 220, radius, 32, false), [curve, radius]);
-  const geoInner = useMemo(() => new THREE.TubeGeometry(curve, 220, radius * 0.78, 24, false), [curve, radius]);
+  const geoInner = useMemo(() => new THREE.TubeGeometry(curve, 220, radius * TUBE_ID_RATIO, 24, false), [curve, radius]);
   const inner = useRef<THREE.MeshStandardMaterial>(null!), inst = useRef<THREE.InstancedMesh>(null!), phase = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const dark = useMemo(() => new THREE.Color('#3d0612'), []), bright = useMemo(() => new THREE.Color('#c1121f'), []);
@@ -85,7 +87,7 @@ function Line({ curve, so2Of, mats, radius = 0.0095, count = 38 }: { curve: THRE
 // ------------------------------------------------------------------ in-line barbed connector on a tubing curve (Forma geometry, Blender-refined). Purely mechanical: carries no readings.
 function Fitting({ curve, u, mats }: { curve: THREE.CatmullRomCurve3; u: number; mats: Mats }) {
   const { p, q } = useMemo(() => ({ p: curve.getPointAt(u), q: new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), curve.getTangentAt(u).normalize()) }), [curve, u]);
-  return <group position={p} quaternion={q}><Glb file="connector" mats={mats} /></group>;
+  return <group position={p} quaternion={q} scale={PART_SCALE}><Glb file="connector" mats={mats} /></group>;
 }
 
 // ------------------------------------------------------------------ clamp (clickable)
@@ -95,7 +97,7 @@ function Clamp({ id, at, tangent, closed, onToggle, mats }: { id: string; at: TH
   useFrame(() => { handle.current.rotation.y = lerp(handle.current.rotation.y, closed ? 0 : -1.15, 0.2); });
   return (
     <Part id={id} position={at.toArray() as [number, number, number]}>
-      <group quaternion={q} onClick={(e) => { e.stopPropagation(); setView({ selected: id }); onToggle(); }}>
+      <group quaternion={q} scale={PART_SCALE} onClick={(e) => { e.stopPropagation(); setView({ selected: id }); onToggle(); }}>
         <Glb file="clamp_body" mats={mats} />
         <group ref={handle} position={[-0.028, 0.0, 0.023]}><Glb file="clamp_handle" mats={mats} /></group>
       </group>
@@ -194,7 +196,16 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
       </Part>
       <Part id="touchscreen" position={[0, 0.07, 0.15]} rotation={[-0.2, 0, 0]}>
         <Glb file="screen_frame" mats={mats} />
-        <mesh position={[0, 0, 0.0155]}><planeGeometry args={[0.385, 0.2634]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
+        <mesh position={[0, 0, 0.0155]} onClick={(e) => {
+          e.stopPropagation(); if (!e.uv) return;
+          const act = touchHit(e.uv.x * 730, (1 - e.uv.y) * 500); if (!act) return;
+          const c = sim.engine.getInputs().controls;
+          if (act === 'rpm-' || act === 'rpm+') sim.setControls({ rpm: clamp(c.rpm + (act === 'rpm+' ? 100 : -100), 0, 5000) });
+          else if (act === 'sweep-' || act === 'sweep+') sim.setControls({ sweepLpm: clamp(Math.round((c.sweepLpm + (act === 'sweep+' ? 0.5 : -0.5)) * 10) / 10, 0, 15) });
+          else sim.acknowledge();
+        }}
+          onPointerMove={(e) => { document.body.style.cursor = e.uv && touchHit(e.uv.x * 730, (1 - e.uv.y) * 500) ? 'pointer' : 'auto'; }}
+          onPointerOut={() => { document.body.style.cursor = 'auto'; }}><planeGeometry args={[0.385, 0.2634]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
       </Part>
       <Knob id="rpm-knob" position={[-0.06, -0.185, 0.15]} value={ctl.rpm} min={0} max={5000} sens={14} mats={mats} scale={1.15} onChange={(v) => sim.setControls({ rpm: Math.round(v / 10) * 10 })} label="PUMP SPEED" />
       <Part id="ack" position={[0.17, -0.185, 0.15]}>
@@ -246,6 +257,7 @@ function Vessel({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
         <group ref={g}>
           <mesh><cylinderGeometry args={[0.052, 0.052, 0.5, 48, 1, true]} /><meshPhysicalMaterial color="#6f89c4" transparent opacity={0.35} roughness={0.35} transmission={0.5} thickness={0.01} side={THREE.DoubleSide} /></mesh>
         </group>
+        {useView().labels && <Html position={[0, 0.34, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Recirc. ${o.recirculationEffective == null ? '—' : fmt(100 * o.recirculationEffective, 0)} % · patency ${fmt(o.venousPatency, 2)}`} /></Html>}
         <mesh position={[0, 0.27, 0]} material={mats.rubber}><cylinderGeometry args={[0.06, 0.06, 0.02, 32]} /></mesh>
         <mesh position={[0, -0.27, 0]} material={mats.rubber}><cylinderGeometry args={[0.06, 0.06, 0.02, 32]} /></mesh>
       </Part>
@@ -262,9 +274,7 @@ export function Machine() {
   const oxPos: [number, number, number] = [0.42, 1.18, 0.12], pumpPos: [number, number, number] = [-0.02, 1.28, 0.1];
   const cutOx = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.12), []), cutPump = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.125), []);
   // blood circuit paths
-  const drain = useMemo(() => new THREE.CatmullRomCurve3([V3(0.88, 1.06, 0.0), V3(0.8, 1.06, 0.0), V3(0.68, 1.05, 0.1), V3(0.55, 1.02, 0.22), V3(0.38, 1.0, 0.3), V3(0.2, 1.03, 0.34), V3(0.06, 1.12, 0.36), V3(-0.02, 1.24, 0.33), V3(-0.02, 1.28, 0.28), V3(-0.02, 1.28, 0.22), V3(-0.02, 1.28, 0.176)], false, 'centripetal'), []);
-  const toOx = useMemo(() => new THREE.CatmullRomCurve3([V3(-0.02, 1.19, 0.114), V3(-0.02, 1.12, 0.114), V3(0.01, 1.06, 0.2), V3(0.14, 1.03, 0.38), V3(0.32, 1.04, 0.46), V3(0.45, 1.05, 0.42), V3(0.45, 1.063, 0.33), V3(0.42, 1.063, 0.27), V3(0.42, 1.063, 0.21)], false, 'centripetal'), []);
-  const ret = useMemo(() => new THREE.CatmullRomCurve3([V3(0.42, 1.297, 0.21), V3(0.42, 1.3, 0.27), V3(0.47, 1.37, 0.35), V3(0.62, 1.45, 0.3), V3(0.76, 1.36, 0.16), V3(0.72, 1.2, 0.08), V3(0.7, 1.02, 0.03), V3(0.72, 0.92, 0.0), V3(0.78, 0.86, 0.0), V3(0.88, 0.86, 0.0)], false, 'centripetal'), []);
+  const { drain, toOx, ret } = useMemo(() => makeCircuitCurves(), []);
   const at = (c: THREE.CatmullRomCurve3, u: number) => ({ p: c.getPointAt(u), t: c.getTangentAt(u) });
   const dClamp = at(drain, 0.18), rClamp = at(ret, 0.86), p1 = at(drain, 0.82), p2 = at(toOx, 0.55), p3 = at(ret, 0.2), fp = at(ret, 0.52), bd = at(ret, 0.68);
   const ctl = sim.engine.getInputs().controls;
@@ -299,8 +309,8 @@ export function Machine() {
       {bar(p1.p, 'sensor-p1', (o) => `P1 ${fmt(o.sensed.drainagePressure, 0)}`)}
       {bar(p2.p, 'sensor-p2', (o) => `P2 ${fmt(o.sensed.preOxPressure, 0)}`)}
       {bar(p3.p, 'sensor-p3', (o) => `P3 ${fmt(o.sensed.postOxPressure, 0)}`)}
-      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
-      <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)}><Glb file="bubble_detector" mats={mats} /><BubbleLed mats={mats} /></group></Part>
+      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)} scale={PART_SCALE}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
+      <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)} scale={PART_SCALE}><Glb file="bubble_detector" mats={mats} /><BubbleLed mats={mats} /></group></Part>
       <Clamp id="clamp-drain" at={dClamp.p} tangent={dClamp.t} closed={ctl.clampDrain} onToggle={() => sim.setControls({ clampDrain: !sim.engine.getInputs().controls.clampDrain })} mats={mats} />
       <Clamp id="clamp-return" at={rClamp.p} tangent={rClamp.t} closed={ctl.clampReturn} onToggle={() => sim.setControls({ clampReturn: !sim.engine.getInputs().controls.clampReturn })} mats={mats} />
     </group>

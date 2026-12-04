@@ -1,3 +1,4 @@
+import type { CannulationSpec } from './recirculation.ts';
 // Public contract between the physiology engine and any renderer / UI. The engine never imports UI code.
 
 export type FaultKey =
@@ -38,7 +39,9 @@ export interface LabParameters {
   fio2: number;
   deadSpaceFraction: number;     // VD/VT
   baseExcess: number;            // mmol/L
-  recirculation: number;         // base recirculation fraction of pump flow (0–0.8), user-defined
+  recirculation: number;         // base recirculation fraction of pump flow (0–0.8), user-defined (used when recirculationMode = 'fixed')
+  recirculationMode?: 'fixed' | 'mechanistic'; // default 'fixed' (regression-safe); 'mechanistic' = EQ-80…84 from cannulation, flow and venous return
+  cannulation?: CannulationSpec;  // used by the mechanistic mode; default femoro-jugular preset
   drainFr: number; returnFr: number;
   oxygenatorEfficiency: number;  // multiplier on membrane diffusing capacity (1 = nominal)
   alarmThresholds?: Partial<AlarmThresholds>;

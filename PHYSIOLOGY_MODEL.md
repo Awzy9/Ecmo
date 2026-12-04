@@ -47,6 +47,12 @@ Educational, **fictional** physiology. Not clinically validated. Every number sh
 | EQ-71 | 20.1 J per mL O₂ | textbook |
 | EQ-72 | Blood heat capacity flow ρc = 1.06·3617 J/L/K | textbook |
 | EQ-73 | Heat exchanger effectiveness 0.5; water bath τ = 40 s; body C = 243 kJ/K; loss 10 W/K (no thermoregulation) | S |
+| EQ-48b | Structural cap on drainable flow: Q ≤ waterfallLimit(pSite, pExt) applied in `solveCircuit` (pump runs off its curve when collapse-limited) | S |
+| EQ-80 | Mechanistic recirculation mode (`recirculationMode='mechanistic'`): R = recirculated / pump flow from an RA mass balance; config + tip separation + Q + native venous return | ASSUMPTION |
+| EQ-81 | Capture radius r_c = 4 cm·√(Q/5) | ASSUMPTION |
+| EQ-82 | Direct jet capture e = (1 − jet diversion)·exp(−d_tip/r_c); diversion 0.5 for dual-lumen | ASSUMPTION |
+| EQ-83 | Drain takes native blood from the draining vein first (IVC 0.65 / SVC 0.35 of venous return), remainder from the RA pool | ASSUMPTION |
+| EQ-84 | Recirculated flow = direct capture + pool draw × return-blood fraction of pool; R clamped 0…0.95 | ASSUMPTION |
 
 ## 5. Oxygenator (`oxygenator.ts`; hydraulics in CIRCUIT_MODEL.md)
 | ID | Statement | Status |

@@ -5,10 +5,11 @@ import {
 import { clamp, MMHG_MIN_L_TO_DYN_S_CM5 } from './units.ts';
 import { solveHemo, type HemoResult } from './hemo.ts';
 import {
-  PUMP_DEFAULT, makeGeometry, solveCircuit, openEntryDp, patencyTarget, VEIN_PATENCY_TAU, EXTERNAL_PRESSURE,
+  PUMP_DEFAULT, makeGeometry, solveCircuit, waterfallLimit, openEntryDp, patencyTarget, VEIN_PATENCY_TAU, EXTERNAL_PRESSURE,
   type CircuitSolution,
 } from './hydraulics.ts';
 import { solveOxygenator, DL_O2_NOMINAL, DL_CO2_NOMINAL, type OxResult } from './oxygenator.ts';
+import { mechanisticRecirculation, CANNULATION_PRESETS } from './recirculation.ts';
 import { btpsToStpdDry, endCapillary, FRC_BTPS_ML, DL_O2_NORMAL } from './lung.ts';
 import type {
   AlarmState, AlarmThresholds, BloodReading, EngineInputs, EngineOutputs, FaultKey, FaultState, LabParameters,
@@ -178,10 +179,13 @@ export class TransparentEngine implements PhysiologyEngine {
       sol = solveCircuit({
         omegaKrpm: omega, pSite: hemo.pSite, pReturn: hemo.pra, patency, hb: lab.hb,
         tubeResistanceScale: 1 + 5 * f.circuitResistance, drainDiameterScale: 1 - 0.6 * f.drainCannulaObstruction,
-        oxObstruction: f.oxygenatorObstruction, clampDrain: ctl.clampDrain, clampReturn: ctl.clampReturn, pump: PUMP_DEFAULT, geo,
+        oxObstruction: f.oxygenatorObstruction, clampDrain: ctl.clampDrain, clampReturn: ctl.clampReturn, pump: PUMP_DEFAULT, geo, qCap: waterfallLimit(geo, hemo.pSite, EXTERNAL_PRESSURE),
       });
       qp = sol.q;
-      const rBase = clamp(lab.recirculation + f.recirculation, 0, 0.95);
+      const rLab = lab.recirculationMode === 'mechanistic'
+        ? mechanisticRecirculation(qp, hemo.co, lab.cannulation ?? CANNULATION_PRESETS['femoro-jugular']).fraction
+        : lab.recirculation;
+      const rBase = clamp(rLab + f.recirculation, 0, 0.95);
       // EQ-34: net drainage cannot exceed venous return at the drainage site → forced recirculation
       reff = qp > 1e-6 ? clamp(Math.max(rBase, 1 - hemo.co / qp), 0, 0.98) : 0;
       // below 0.05 L/min the circuit is treated as stagnant everywhere (mixing AND compartments) so mass is conserved exactly

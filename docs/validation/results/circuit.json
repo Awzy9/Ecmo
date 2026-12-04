@@ -112,17 +112,16 @@
   },
   {
    "id": "F6",
-   "title": "Flow ≤ waterfall limit·1.02 over 5 pump speeds (worst excess 36.1 %)",
+   "title": "Flow ≤ waterfall limit·1.02 over 5 pump speeds (worst excess 0.0 %)",
    "cls": "IDENT",
    "unit": "",
    "source": "Starling-resistor physics (EQ-48); experimental collapse model",
-   "known": true,
-   "note": "KNOWN FAIL: the smooth (logistic, width 0.7 mmHg) patency transition lets the sustained flow exceed the sharp-waterfall limit when P_site is only a few mmHg. Simplified collapse model; limitation declared in VALIDATION.md §2.",
+   "note": "Resolved by structural Starling cap EQ-48b in solveCircuit (previously known FAIL, worst excess 36.1 %); criterion unchanged.",
    "expected": "true",
-   "actual": "false ",
+   "actual": "true",
    "errPct": null,
    "tol": "boolean",
-   "pass": false
+   "pass": true
   },
   {
    "id": "F7",

@@ -43,3 +43,11 @@ Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node
 | bubble_detector | Forma → Blender | Clip-on body with back slit, accent cover, two lens windows; the live status LED (`BubbleLed`, bound to the `bubble` alarm) now sits on the model's front face. |
 | Circuit paths | Machine.tsx | Re-routed (centripetal spline) with straight lead-ins at each port; minimum bend radius ≈ 44 / 35 / 46 mm (drain / pump→oxy / return) vs 19 mm tube OD (≈ 1.8–2.4× OD — tighter than the ≥3× OD usually advised for kink resistance; visual only, resistance is modelled separately). |
 | Camera | Scene.tsx | New "Sensors" preset. |
+
+## Iteration 5 — tubing scale, bend radii, touch input (2026-12-04)
+| Item | Source | Notes |
+|---|---|---|
+| Tubing size | `src/scene/circuitPaths.ts` | Outer diameter set to 12.7 mm (3/8" tubing, ASSUMPTION), inner 9.5 mm; previously 19 mm. Connectors, clamps, flow probe and bubble detector scaled by `PART_SCALE` = 12.7/19 = 0.668 (authored for the old size). |
+| Circuit paths | `circuitPaths.ts` (`makeCircuitCurves`) | Curves moved out of `Machine.tsx`. Pump→oxygenator line rebuilt from straights and R = 60 mm arcs. Minimum bend radius measured by `scripts/bend-check.ts`: drain 42.9 mm, pump→oxy 45.4 mm, return 45.8 mm, all ≥ 3 × OD = 38.1 mm. Replaces the earlier 1.8–2.4 × OD note. |
+| Console touchscreen | `touchscreen.ts` `TOUCH_TARGETS` | Pump-speed ±100 rpm, sweep ±0.5 L/min, alarm strip = acknowledge. UV ray-pick on the screen mesh; each tap only changes a control input, displayed values still come from engine state. Verified: tap on "+" moved 3200 → 3300 rpm. |
+| Vessel label | `Machine.tsx` Vessel | Live recirculation % and vein patency from `sim.latest` (labels toggle). |

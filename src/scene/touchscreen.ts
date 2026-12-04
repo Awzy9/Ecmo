@@ -2,6 +2,14 @@
 import type { EngineOutputs } from '../engine/types.ts';
 import { fmt } from '../format.ts';
 
+/** Touch targets in canvas pixels (730 x 500). Every action only changes a control input; displayed numbers still come from engine state. */
+export type TouchAction = 'rpm-' | 'rpm+' | 'sweep-' | 'sweep+' | 'ack';
+export const TOUCH_TARGETS: { id: TouchAction; x: number; y: number; w: number; h: number; glyph?: string }[] = [
+  { id: 'rpm-', x: 400, y: 58, w: 38, h: 30, glyph: '−' }, { id: 'rpm+', x: 440, y: 58, w: 38, h: 30, glyph: '+' },
+  { id: 'sweep-', x: 640, y: 58, w: 38, h: 30, glyph: '−' }, { id: 'sweep+', x: 680, y: 58, w: 38, h: 30, glyph: '+' },
+  { id: 'ack', x: 10, y: 392, w: 710, h: 98 },
+];
+export const touchHit = (px: number, py: number) => TOUCH_TARGETS.find((t) => px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h)?.id ?? null;
 const SEV = { critical: '#ff4d4d', caution: '#ffc233', advisory: '#4cc3ff' } as const;
 export function drawScreen(g: CanvasRenderingContext2D, W: number, H: number, o: EngineOutputs, setRpm: number, sweepSet: number, fdo2: number, tempSet: number, blink: boolean, paused: boolean) {
   g.fillStyle = '#05090d'; g.fillRect(0, 0, W, H);
@@ -26,6 +34,8 @@ export function drawScreen(g: CanvasRenderingContext2D, W: number, H: number, o:
   tile(10, 286, 230, 96, 'SAT. PRE-OX (model)', o.preOx.so2 == null ? '—' : (100 * o.preOx.so2).toFixed(0), '%', '#e6edf3');
   tile(250, 286, 230, 96, 'SAT. POST-OX (model)', o.postOx.so2 == null ? '—' : (100 * o.postOx.so2).toFixed(0), '%', '#e6edf3');
   tile(490, 286, 230, 96, 'BLOOD TEMP', fmt(o.bloodTempPost, 1), '°C', '#e6edf3', `bath set ${tempSet.toFixed(1)}`);
+  // touch buttons (rpm +/-100, sweep +/-0.5 L/min); tap the alarm strip to acknowledge
+  for (const t of TOUCH_TARGETS) if (t.glyph) { g.fillStyle = '#16314a'; g.fillRect(t.x, t.y, t.w, t.h); g.fillStyle = '#9ad7ff'; g.font = '700 26px sans-serif'; g.textAlign = 'center'; g.fillText(t.glyph, t.x + t.w / 2, t.y + t.h / 2 + 1); g.textAlign = 'left'; }
   // alarm strip
   const act = o.alarms.filter((a) => a.active);
   g.fillStyle = '#0d1a24'; g.fillRect(10, 392, W - 20, H - 402);

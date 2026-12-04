@@ -4,6 +4,7 @@ import { PRESETS } from '../sim/presets.ts';
 import { fmt } from '../format.ts';
 import { INFO, STATUS_TEXT } from '../info/components.ts';
 import type { FaultKey } from '../engine/types.ts';
+import { CANNULATION_PRESETS, type CannulationConfig } from '../engine/recirculation.ts';
 import chem from '../../docs/validation/results/chemistry.json';
 import circ from '../../docs/validation/results/circuit.json';
 import syst from '../../docs/validation/results/system.json';
@@ -72,6 +73,11 @@ function LabTab() {
       <Slider label="Dead-space fraction" value={l.deadSpaceFraction} min={0.1} max={0.9} step={0.01} digits={2} onChange={(v) => set({ deadSpaceFraction: v })} />
       <Slider label="Native FiO₂" value={100 * l.fio2} min={21} max={100} step={1} unit="%" digits={0} onChange={(v) => set({ fio2: v / 100 })} />
       <h3>ECMO interface</h3>
+      <div className="row"><label>Recirculation model</label><span><select className="sel" style={{ width: 150 }} value={l.recirculationMode ?? 'fixed'} onChange={(e) => set({ recirculationMode: e.target.value as 'fixed' | 'mechanistic' })}><option value="fixed">Fixed fraction (set below)</option><option value="mechanistic">Mechanistic (cannulation, flow, CO)</option></select></span></div>
+      {l.recirculationMode === 'mechanistic' && (<>
+        <div className="row"><label>Cannulation</label><span><select className="sel" style={{ width: 150 }} value={(l.cannulation ?? CANNULATION_PRESETS['femoro-jugular']).config} onChange={(e) => set({ cannulation: CANNULATION_PRESETS[e.target.value as CannulationConfig] })}><option value="femoro-jugular">Femoro-jugular (two-site)</option><option value="jugulo-femoral">Jugulo-femoral (two-site)</option><option value="dual-lumen">Dual-lumen (single site)</option></select></span></div>
+        <Slider label="Drain–return tip separation" value={(l.cannulation ?? CANNULATION_PRESETS['femoro-jugular']).tipSeparationCm} min={1} max={20} step={0.5} unit="cm" digits={1} onChange={(v) => set({ cannulation: { ...(l.cannulation ?? CANNULATION_PRESETS['femoro-jugular']), tipSeparationCm: v } })} hint="Assumed geometry (EQ-82); constants are assumptions, not validated" />
+      </>)}
       <Slider label="Recirculation (base)" value={l.recirculation} min={0} max={0.6} step={0.01} digits={2} onChange={(v) => set({ recirculation: v })} hint="Fraction of pump flow re-drained; additionally forced when pump flow exceeds venous return" />
       <div className="row"><label>Drainage / return Fr</label><span><select className="sel" style={{ width: 70 }} value={l.drainFr} onChange={(e) => set({ drainFr: +e.target.value })}>{[17, 19, 21, 23, 25, 27, 29].map((f) => <option key={f}>{f}</option>)}</select>{' '}<select className="sel" style={{ width: 70 }} value={l.returnFr} onChange={(e) => set({ returnFr: +e.target.value })}>{[15, 17, 19, 21, 23].map((f) => <option key={f}>{f}</option>)}</select></span><span /></div>
       <Slider label="Oxygenator efficiency" value={l.oxygenatorEfficiency} min={0.1} max={1.5} step={0.05} digits={2} onChange={(v) => set({ oxygenatorEfficiency: v })} hint="Multiplier on membrane diffusing capacity (UI limited to 0.1–1.5)" />

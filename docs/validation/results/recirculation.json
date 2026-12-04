@@ -1,0 +1,205 @@
+{
+ "results": [
+  {
+   "id": "R1",
+   "title": "Recirculation fraction rises with pump flow at fixed native venous return (CO 5 L/min)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Palmér 2015 (RF correlates with ECMO flow, R = 0.72/0.76); simulation study PubMed 25588762 (abstract: rises with flow)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "R2",
+   "title": "Recirculation fraction falls with native venous return at fixed pump flow (5 L/min)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "simulation study PubMed 25588762 (abstract: decreases with cardiac output)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "R3",
+   "title": "Recirculation falls as drain–return tip separation grows (5 L/min, CO 6)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "porcine study s40635-024-00636-5 (abstract: short vs long cannula distance); CFD Sci Rep 2022",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "R4",
+   "title": "Dual-lumen (jet aimed at tricuspid) recirculates less than two-site femoro-jugular at 3.5 L/min, CO 5",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Patent text quoting 20–25 % (dual-lumen) vs 40–50 % (two-site) at 3.5 L/min — inventor claim, direction only",
+   "known": true,
+   "note": "FAIL recorded honestly: with the current assumed constants the dual-lumen preset does not recirculate less than the two-site preset; constants not tuned.",
+   "expected": "true",
+   "actual": "false ",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": false
+  },
+  {
+   "id": "R5",
+   "title": "0 ≤ R ≤ 0.95 and effective flow Q(1−R) ≤ native venous return over a 8×5×3 grid",
+   "cls": "CONSERVE",
+   "unit": "",
+   "source": "mass balance of the RA pool (EQ-83/84)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "R6",
+   "title": "Recirculation over flow 2–6 L/min × CO 4–8 L/min (femoro-jugular preset) lies within the reported clinical range 2–57 %",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "reported range 2–57 % (review quoted by search summary; not read in full)",
+   "expected": "0.02 … 0.57",
+   "actual": "0.47084",
+   "errPct": 59.60623133768453,
+   "tol": "range",
+   "pass": true
+  },
+  {
+   "id": "R6b",
+   "title": "Lowest value is above 2 % (min 1.9 %)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "as R6",
+   "known": true,
+   "note": "Marginal: lowest operating point (2 L/min, CO 8) gives 1.9 % vs the 2 % floor; not adjusted.",
+   "expected": "true",
+   "actual": "false ",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": false
+  },
+  {
+   "id": "H5m",
+   "title": "PaO₂ at 5.8 L/min with mechanistic recirculation (R = 0.21) vs published 88 ± 24 mmHg",
+   "cls": "EXPERIMENT",
+   "unit": "mmHg",
+   "source": "Schmidt 2013 abstract (out-of-sample)",
+   "known": true,
+   "note": "Out-of-sample; recirculation constants are assumptions, not fitted to this dataset.",
+   "expected": "64 … 112",
+   "actual": "127.85",
+   "errPct": 45.28652893900744,
+   "tol": "range",
+   "pass": false
+  },
+  {
+   "id": "H5n",
+   "title": "PaO₂ at 2.4 L/min with mechanistic recirculation (R = 0.03) vs published 45 ± 9 mmHg",
+   "cls": "EXPERIMENT",
+   "unit": "mmHg",
+   "source": "Schmidt 2013 abstract (out-of-sample)",
+   "known": true,
+   "note": "Out-of-sample; see H5m.",
+   "expected": "36 … 54",
+   "actual": "35.459",
+   "errPct": -21.202305015677233,
+   "tol": "range",
+   "pass": false
+  },
+  {
+   "id": "H5o",
+   "title": "PaO₂ falls when ECMO flow is reduced 5.8 → 2.4 L/min (mechanistic recirculation)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Schmidt 2013",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  }
+ ],
+ "series": [
+  {
+   "id": "fig-r1",
+   "title": "Mechanistic recirculation vs pump flow (femoro-jugular preset; native venous return 4 / 6 / 8 L/min)",
+   "xLabel": "pump flow (L/min)",
+   "yLabel": "recirculation fraction",
+   "lines": [
+    {
+     "name": "CO 4",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "y": [
+      0.003734393173980737,
+      0.019199960155009545,
+      0.10269892755784454,
+      0.27155142293987916,
+      0.38699156429519677,
+      0.4708383824461693,
+      0.5344786746751828
+     ]
+    },
+    {
+     "name": "CO 6",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "y": [
+      0.003734393173980737,
+      0.019199960155009545,
+      0.03965706661894809,
+      0.06110968150776714,
+      0.17670554518158102,
+      0.28046259348525354,
+      0.36093904922790404
+     ]
+    },
+    {
+     "name": "CO 8",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "y": [
+      0.003734393173980737,
+      0.019199960155009545,
+      0.03965706661894809,
+      0.06110968150776714,
+      0.0820849986238988,
+      0.122639096152241,
+      0.21453382793476714
+     ]
+    }
+   ]
+  }
+ ]
+}

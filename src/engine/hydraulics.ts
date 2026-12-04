@@ -58,6 +58,8 @@ export interface CircuitCondition {
   pReturn: number;       // pressure at the return site (right atrium) (mmHg)
   patency: number;       // 0..1 vein patency around drainage cannula (1 = open)
   hb: number;
+  /** optional structural Starling-resistor cap on drainable flow (L/min, EQ-48b): a collapsing vein cannot deliver more than the waterfall limit whatever the pump demands */
+  qCap?: number;
   tubeResistanceScale: number;   // fault: ×(1 + 5 f)
   drainDiameterScale: number;    // fault: 1 − 0.6 f
   oxObstruction: number;         // 0..1
@@ -100,7 +102,8 @@ export function solveCircuit(cond: CircuitCondition): CircuitSolution {
     if (g(mid) > 0) lo = mid; else hi = mid;
     if (hi - lo < 1e-11) break;
   }
-  const q = 0.5 * (lo + hi);
+  let q = 0.5 * (lo + hi);
+  if (cond.qCap !== undefined && q > cond.qCap) q = Math.max(cond.qCap, 0); // EQ-48b; pump then runs off its unconstrained operating point (residual ≠ 0 flags the collapse-limited state)
   const pin = cond.pSite - drainSideDp(cond, q, mu);
   const ox = oxygenatorDp(cond.geo.oxygenator, q, cond.oxObstruction);
   const pout = cond.pReturn + returnSideDp(cond, q, mu) + ox;

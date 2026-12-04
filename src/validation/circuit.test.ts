@@ -56,7 +56,7 @@ describe('F  circuit mechanics', () => {
       const limit = waterfallLimit(geo, ctx.hemo.pSite, EXTERNAL_PRESSURE);
       worst = Math.max(worst, o.flowLpm / Math.max(limit, 1e-9) - 1);
     }
-    bool({ id: 'F6', title: `Flow ≤ waterfall limit·1.02 over 5 pump speeds (worst excess ${(100 * worst).toFixed(1)} %)`, cls: 'IDENT', unit: '', source: 'Starling-resistor physics (EQ-48); experimental collapse model', known: true, note: 'KNOWN FAIL: the smooth (logistic, width 0.7 mmHg) patency transition lets the sustained flow exceed the sharp-waterfall limit when P_site is only a few mmHg. Simplified collapse model; limitation declared in VALIDATION.md §2.' }, worst <= 0.02);
+    bool({ id: 'F6', title: `Flow ≤ waterfall limit·1.02 over 5 pump speeds (worst excess ${(100 * worst).toFixed(1)} %)`, cls: 'IDENT', unit: '', source: 'Starling-resistor physics (EQ-48); experimental collapse model', note: 'Resolved by structural Starling cap EQ-48b in solveCircuit (previously known FAIL, worst excess 36.1 %); criterion unchanged.' }, worst <= 0.02);
   });
   it('F7 collapse chatter appears when demand exceeds supply and is absent with margin (QUALITATIVE, experimental model)', () => {
     const run = (vol: number, rpm: number) => { const e = mk({ hemodynamicMode: 'coupled', bloodVolumeMl: vol, cardiacOutputLpm: 5 }, { rpm, sweepLpm: 4 }); e.settle(); let min = 1, max = 0; for (let t = 0; t < 60; t += 0.25) { e.step(0.25); const p = e.getOutputs().venousPatency; min = Math.min(min, p); max = Math.max(max, p); } return max - min; };
