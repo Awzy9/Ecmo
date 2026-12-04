@@ -116,3 +116,8 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - `npm run test:e2e` runs 8 browser tests (`e2e/app.spec.ts`, E1–E8): load without errors, keyboard control, pause/resume/reset, tour and compare table, panel collapse, phone drawer with no horizontal scroll, WebGL context loss and recovery, cutaway and alarm key.
 - Uses the installed Chrome (no browser download; `@playwright/test` is a dev dependency only) with software GL, so it tests browser behaviour, not GPU performance.
 - E6 found a real phone overflow (timebar, graph selects); fixed in `styles.css` (wrapping timebar, clipped stage and graph cells, bounded selects).
+
+## Phase 5: right-atrium recirculation schematic (experimental)
+- Engine output `raModel` (config, tip separation, capture radius EQ-81, direct capture EQ-82, pool share EQ-83, drain-vein flow, recirculation EQ-84): the same `mechanisticRecirculation` call the engine uses, null unless the mechanistic model is selected and blood flows. Test I11 (identical to EQ-80…84, radius ∝ √Q, null otherwise). Interaction tests 11/11.
+- `AccessSchematic` (Tour steps "drain" and "return") replaces the earlier schematic, whose tip positions were fixed drawing constants: distances and the capture circle now come from `raModel` at one common scale, the yellow band is the direct-capture fraction. Labelled experimental, not anatomy; in fixed-fraction mode it says no geometry exists. Screenshot: `docs/screenshots/ra-schematic.png`.
+- Still open from Phase 5: clinician wording review of the Tour and this schematic.

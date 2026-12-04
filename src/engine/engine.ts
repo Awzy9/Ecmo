@@ -9,7 +9,8 @@ import {
   type CircuitSolution,
 } from './hydraulics.ts';
 import { solveOxygenator, DL_O2_NOMINAL, DL_CO2_NOMINAL, type OxResult } from './oxygenator.ts';
-import { mechanisticRecirculation, CANNULATION_PRESETS } from './recirculation.ts';
+import { mechanisticRecirculation, CANNULATION_PRESETS, captureRadiusCm } from './recirculation.ts';
+import type { RaModel } from './recirculation.ts';
 import { btpsToStpdDry, endCapillary, FRC_BTPS_ML, DL_O2_NORMAL } from './lung.ts';
 import type {
   AlarmState, AlarmThresholds, BloodReading, EngineInputs, EngineOutputs, FaultKey, FaultState, LabParameters,
@@ -195,6 +196,12 @@ export class TransparentEngine implements PhysiologyEngine {
       if (done && it > 0) break;
     }
     return { hemo, sol, qp, qNet, reff };
+  }
+
+  private raModel(qp: number, co: number, flowing: boolean): RaModel | null {
+    const lab = this.inputs.lab; if (lab.recirculationMode !== 'mechanistic' || !flowing || !(qp > 0.05)) return null;
+    const c = lab.cannulation ?? CANNULATION_PRESETS['femoro-jugular']; const r = mechanisticRecirculation(qp, co, c);
+    return { config: c.config, tipSeparationCm: c.tipSeparationCm, captureRadiusCm: captureRadiusCm(qp), directCapture: r.directCapture, poolShare: r.poolShare, drainVeinFlowLpm: r.drainFromVein, recirculation: r.fraction };
   }
 
   // ---------------- derivatives ----------------
@@ -424,6 +431,7 @@ export class TransparentEngine implements PhysiologyEngine {
       preOx: this.reading(pre, tb), postOx: this.reading(post, tOut), bloodTempPre: tb, bloodTempPost: tOut,
       o2TransferMlMin: flowing ? (forc?.jO2 ?? 0) : 0, co2RemovalMlMin: flowing ? (forc?.jCO2 ?? 0) : 0, sweepExhaustPco2: flowing ? forc?.ox?.exhaustPco2 ?? null : null,
       oxProfile: flowing && forc?.ox?.sliceO2 ? this.oxProfile(forc.ox, y[S.preO2], y[S.preCO2], tOut, ctx.qp) : null,
+      raModel: this.raModel(ctx.qp, ctx.hemo.co, flowing),
       sensed,
       arterial: this.reading(art, tb), venous: this.reading(ven, tb), pulmonaryArtery: this.reading(pa, tb),
       cardiacOutputLpm: ctx.hemo.co, mapMmHg: ctx.hemo.map, cvpMmHg: ctx.hemo.pra, svrDyn: lab.svrDyn,

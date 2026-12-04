@@ -120,3 +120,22 @@ describe('I  cause-effect schematic (Phase 5)', () => {
     bool({ id: 'I10', title: `${NODES.length} schematic nodes and ${EDGES.length} edges: all values engine-derived, all edges valid`, cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 5 acceptance' }, bad.length === 0, bad.join('; '));
   });
 });
+
+import { CANNULATION_PRESETS, mechanisticRecirculation } from '../engine/recirculation.ts';
+describe('I  right-atrium schematic data (Phase 5)', () => {
+  it('I11 raModel is null in fixed mode; in mechanistic mode it equals EQ-80…84 and the capture radius scales as √Q', () => {
+    const fixed = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 6, recirculationMode: 'fixed' }, { rpm: 3000, sweepLpm: 3 }); fixed.settle();
+    const bad: string[] = []; if (fixed.getOutputs().raModel !== null) bad.push('not null in fixed mode');
+    const radii: number[] = [], flows: number[] = [];
+    for (const rpm of [2200, 3200]) {
+      const e = mk({ hemodynamicMode: 'coupled', cardiacOutputLpm: 6, recirculationMode: 'mechanistic', cannulation: CANNULATION_PRESETS['femoro-jugular'] }, { rpm, sweepLpm: 3 }); e.settle();
+      const o = e.getOutputs(), m = o.raModel; if (!m) { bad.push(`null at ${rpm}`); continue; }
+      const ref = mechanisticRecirculation(o.flowLpm, o.cardiacOutputLpm, CANNULATION_PRESETS['femoro-jugular']);
+      if (Math.abs(m.directCapture - ref.directCapture) > 1e-9 || Math.abs(m.recirculation - ref.fraction) > 1e-9) bad.push(`mismatch at ${rpm}`);
+      radii.push(m.captureRadiusCm); flows.push(o.flowLpm);
+    }
+    if (radii.length === 2 && Math.abs(radii[1] / radii[0] - Math.sqrt(flows[1] / flows[0])) > 1e-6) bad.push('radius not ∝ √Q');
+    const off = mk({ hemodynamicMode: 'coupled', recirculationMode: 'mechanistic' }, { rpm: 0, sweepLpm: 0 }); off.settle(); if (off.getOutputs().raModel !== null) bad.push('not null without flow');
+    bool({ id: 'I11', title: 'Right-atrium schematic data: null without the mechanistic model or flow; otherwise identical to EQ-80…84, radius ∝ √Q', cls: 'IDENT', unit: '', source: 'MASTER_PLAN Phase 5; EQ-81/82/84' }, bad.length === 0, bad.join('; '));
+  });
+});

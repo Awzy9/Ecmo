@@ -218,21 +218,28 @@ function Schematic() {
   );
 }
 
-/** Schematic of venous access: a vein whose width follows the engine's patency, drainage and return cannula tips, and the engine's recirculation fraction. Not anatomy, not to scale. */
+/** Right-atrium recirculation schematic (EXPERIMENTAL, not anatomy). Distances on the axis are the model's tip separation and capture radius (EQ-81/82) drawn at one common scale;
+ *  band widths are the direct-capture fraction and the engine's recirculation. Available only when the mechanistic recirculation model is selected. */
 function AccessSchematic() {
-  const o = useSim().latest; const pat = o.venousPatency, rec = o.recirculationEffective, q = o.flowLpm;
-  const half = 8 + 22 * Math.min(Math.max(pat, 0), 1), cy = 60, rr = rec == null ? null : Math.min(Math.max(rec, 0), 1);
+  const o = useSim().latest; const m = o.raModel; const pat = o.venousPatency;
+  if (!m) return (<div><h3>Right-atrium recirculation schematic (experimental)</h3><p className="note">Shown when “Mechanistic” is selected as the recirculation model in the Lab tab. The fixed-fraction model has no geometry to draw.</p></div>);
+  const X0 = 20, X1 = 280, scale = 12, cy = 60;                                  // 12 px per cm
+  const dx = X0 + 30, rx = Math.min(dx + m.tipSeparationCm * scale, X1);         // drain tip at dx, return tip at dx + separation
+  const capR = Math.min(m.captureRadiusCm * scale, 60);
+  const half = 14 + 14 * Math.min(Math.max(pat, 0), 1);
   return (
     <div>
-      <h3>Venous access schematic (simplified)</h3>
-      <svg viewBox="0 0 300 120" style={{ width: '100%', maxWidth: 360 }} role="img" aria-label="Vein with drainage and return cannula tips">
-        <path d={`M10,${cy - half} L290,${cy - half} L290,${cy + half} L10,${cy + half} Z`} fill="#3a2230" stroke="#8a5a72" />
-        <line x1="10" y1={cy + 4} x2="95" y2={cy + 4} stroke="#7fd1ff" strokeWidth="5" /><text x="12" y={cy + 20} fontSize="9" fill="#7fd1ff">drainage tip</text>
-        <line x1="10" y1={cy - 4} x2="170" y2={cy - 4} stroke="#ff9f43" strokeWidth="5" /><text x="120" y={cy - 10} fontSize="9" fill="#ff9f43">return tip</text>
-        {rr != null && <path d={`M170,${cy - 4} C190,${cy - 4} 190,${cy + 4} 100,${cy + 4}`} fill="none" stroke="#ffd36b" strokeWidth={1 + 6 * rr} opacity="0.8" markerEnd="" />}
-        <text x="150" y="112" fontSize="9" fill="#cdd" textAnchor="middle">vein width follows patency {fmt(pat, 2)}; yellow = recirculation {fmt(rec, 2)}; flow {fmt(q, 2, 'L/min')}</text>
+      <h3>Right-atrium recirculation schematic (experimental)</h3>
+      <svg viewBox="0 0 300 132" style={{ width: '100%', maxWidth: 360 }} role="img" aria-label="Schematic of drainage and return tip separation and capture radius">
+        <rect x={X0} y={cy - half} width={X1 - X0} height={2 * half} rx="10" fill="#3a2230" stroke="#8a5a72" />
+        <circle cx={dx} cy={cy} r={capR} fill="#7fd1ff" opacity="0.12" stroke="#7fd1ff" strokeDasharray="3 3" />
+        <line x1={X0} y1={cy + 5} x2={dx} y2={cy + 5} stroke="#7fd1ff" strokeWidth="5" /><text x={dx} y={cy + half + 12} fontSize="9" fill="#7fd1ff" textAnchor="middle">drain ports</text>
+        <line x1={X0} y1={cy - 5} x2={rx} y2={cy - 5} stroke="#ff9f43" strokeWidth="5" /><text x={rx} y={cy - half - 4} fontSize="9" fill="#ff9f43" textAnchor="middle">return jet outlet</text>
+        <path d={`M${rx},${cy - 5} C${rx - 10},${cy - 5} ${dx + 10},${cy + 3} ${dx},${cy + 3}`} fill="none" stroke="#ffd36b" strokeWidth={1 + 8 * m.directCapture} opacity="0.85" />
+        <line x1={dx} y1="112" x2={rx} y2="112" stroke="#cdd" /><text x={(dx + rx) / 2} y="124" fontSize="9" fill="#cdd" textAnchor="middle">tip separation {fmt(m.tipSeparationCm, 1, 'cm')} · capture radius {fmt(m.captureRadiusCm, 1, 'cm')}</text>
       </svg>
-      <p className="note">Illustration, not anatomy and not to scale. Width, yellow band thickness and numbers come from the engine’s venous-access model, which is experimental (qualitative only); recirculation here is the engine’s own value, not the saturation estimate.</p>
+      <div className="kv"><span>Configuration</span><span>{m.config}</span><span>Direct jet capture (EQ-82)</span><span>{fmt(m.directCapture, 2)}</span><span>Return share of RA pool (EQ-83)</span><span>{fmt(m.poolShare, 2)}</span><span>Recirculation (EQ-84)</span><span>{fmt(m.recirculation, 2)}</span></div>
+      <p className="note">Experimental, qualitative only; not anatomy and not to scale in the other dimension. Distances, the dashed capture circle and the yellow band come from the engine’s assumed coefficients (RC0, vein share, tip separation; see CIRCUIT_MODEL.md and the R7 sensitivity ranges). The final recirculation also includes any fault and the venous-return limit.</p>
     </div>
   );
 }

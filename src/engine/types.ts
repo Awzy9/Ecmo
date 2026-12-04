@@ -1,4 +1,4 @@
-import type { CannulationSpec } from './recirculation.ts';
+import type { CannulationSpec, RaModel } from './recirculation.ts';
 // Public contract between the physiology engine and any renderer / UI. The engine never imports UI code.
 
 export type FaultKey =
@@ -76,6 +76,8 @@ export interface EngineOutputs {
   o2TransferMlMin: number; co2RemovalMlMin: number; sweepExhaustPco2: N;
   /** Blood PO2/PCO2 (mmHg) at the inlet and after each of the membrane model's slices (N+1 points), from the same solve as the transfer values; null when no blood flows. A property of the slice model, not of real fibre geometry. */
   oxProfile: { po2: number[]; pco2: number[] } | null;
+  /** Intermediates of the mechanistic right-atrium recirculation model (EQ-80…84); null unless recirculationMode is 'mechanistic' and blood flows. Experimental. */
+  raModel: RaModel | null;
   // sensed (what the console displays; differs from true only under sensor faults)
   sensed: { flowLpm: number; drainagePressure: number; preOxPressure: number; postOxPressure: number; oxygenatorDp: number };
   // patient

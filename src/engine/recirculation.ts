@@ -25,6 +25,11 @@ export const JET_DIVERSION: Record<CannulationConfig, number> = { 'femoro-jugula
 
 export interface RecirculationResult { fraction: number; directCapture: number; poolShare: number; drainFromVein: number }
 
+/** Geometry-free description of the mechanistic RA model for display: every field is an input or intermediate of EQ-80…84. */
+export interface RaModel { config: CannulationConfig; tipSeparationCm: number; captureRadiusCm: number; directCapture: number; poolShare: number; drainVeinFlowLpm: number; recirculation: number }
+/** Capture radius used by EQ-81 for a given pump flow. */
+export const captureRadiusCm = (qp: number, rc0 = RC0_CM) => rc0 * Math.sqrt(Math.max(qp, 0) / 5);
+
 /** EQ-80…84. qp: pump flow (L/min); coVenous: native venous return to the RA (L/min). Returns R = recirculated / pump flow. */
 /** `over` overrides the assumed coefficients for sensitivity analysis only (defaults = the documented assumptions; the engine never passes it). */
 export interface RecirculationOverrides { rc0?: number; veinFraction?: number; jetDiversion?: number }
