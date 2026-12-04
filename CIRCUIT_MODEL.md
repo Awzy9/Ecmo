@@ -19,8 +19,8 @@ Generic (non-manufacturer) VV circuit: drainage cannula → limb → centrifugal
 | EQ-52 | Faults: circuit resistance ×(1+5f); drain diameter ×(1−0.6f); venous return −50 %·f volume; oxygenator obstruction raises ΔP ×(1+7f) and lowers D_L ×(1−0.5f); membrane transfer D_L ×(1−0.9f); sweep/pump interruption on/off | S, labelled "simplified" in UI |
 | EQ-53 | Sensors: pressure drift adds an offset to the displayed value only; flow sensor failure shows "—"; alarms evaluate *sensed* values | S |
 
-## Alarms (13)
-Low/high inlet pressure, high outlet pressure, high oxygenator ΔP, low/high flow, high/low temperature, low sweep, venous collapse/chatter, reverse flow, air-in-circuit (fault-driven bubble detector). Silence/acknowledge hides audible state only; a condition that persists remains visible.
+## Alarms (13) — thresholds are educational defaults, not clinical limits
+Drainage pressure very negative (< −100 mmHg), pre-oxygenator pressure high (> 300), oxygenator ΔP high (> 60), flow low (< 1.5 L/min with pump commanded), flow high (> 8), reverse flow, pump stopped, bubble detected (air-in-circuit fault, or pump inlet < −400 mmHg — a gas-cavitation proxy), sweep low (< 0.2 L/min), blood temperature high (> 39 °C) / low (< 34 °C), drainage instability (chatter index), flow sensor disagrees with pump speed. All alarms evaluate the **sensed** (possibly faulted) values. Acknowledge silences the audible indicator only; a persisting condition stays visible.
 
 ## Numerics
 The algebraic circuit is solved at every derivative evaluation; recirculation fraction and net flow are iterated four times. Below 0.05 L/min the circuit is treated as stagnant in both mixing and compartments (conserves mass exactly).
