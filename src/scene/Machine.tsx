@@ -60,8 +60,8 @@ function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, 
 // ------------------------------------------------------------------ tubing with blood + flow particles
 function Line({ curve, so2Of, mats, radius = 0.0095, count = 38 }: { curve: THREE.CatmullRomCurve3; so2Of: () => number; mats: Mats; radius?: number; count?: number }) {
   const sim = useSim();
-  const geoOuter = useMemo(() => new THREE.TubeGeometry(curve, 160, radius, 20, false), [curve, radius]);
-  const geoInner = useMemo(() => new THREE.TubeGeometry(curve, 160, radius * 0.78, 16, false), [curve, radius]);
+  const geoOuter = useMemo(() => new THREE.TubeGeometry(curve, 220, radius, 32, false), [curve, radius]);
+  const geoInner = useMemo(() => new THREE.TubeGeometry(curve, 220, radius * 0.78, 24, false), [curve, radius]);
   const inner = useRef<THREE.MeshStandardMaterial>(null!), inst = useRef<THREE.InstancedMesh>(null!), phase = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const dark = useMemo(() => new THREE.Color('#3d0612'), []), bright = useMemo(() => new THREE.Color('#c1121f'), []);
@@ -81,6 +81,13 @@ function Line({ curve, so2Of, mats, radius = 0.0095, count = 38 }: { curve: THRE
   );
 }
 
+
+// ------------------------------------------------------------------ in-line barbed connector on a tubing curve (Forma geometry, Blender-refined). Purely mechanical: carries no readings.
+function Fitting({ curve, u, mats }: { curve: THREE.CatmullRomCurve3; u: number; mats: Mats }) {
+  const { p, q } = useMemo(() => ({ p: curve.getPointAt(u), q: new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), curve.getTangentAt(u).normalize()) }), [curve, u]);
+  return <group position={p} quaternion={q}><Glb file="connector" mats={mats} /></group>;
+}
+
 // ------------------------------------------------------------------ clamp (clickable)
 function Clamp({ id, at, tangent, closed, onToggle, mats }: { id: string; at: THREE.Vector3; tangent: THREE.Vector3; closed: boolean; onToggle: () => void; mats: Mats }) {
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), tangent.clone().normalize()), [tangent]);
@@ -90,7 +97,7 @@ function Clamp({ id, at, tangent, closed, onToggle, mats }: { id: string; at: TH
     <Part id={id} position={at.toArray() as [number, number, number]}>
       <group quaternion={q} onClick={(e) => { e.stopPropagation(); setView({ selected: id }); onToggle(); }}>
         <Glb file="clamp_body" mats={mats} />
-        <group ref={handle} position={[-0.028, 0.0, 0.02]}><Glb file="clamp_handle" mats={mats} /></group>
+        <group ref={handle} position={[-0.028, 0.0, 0.023]}><Glb file="clamp_handle" mats={mats} /></group>
       </group>
     </Part>
   );
@@ -279,7 +286,7 @@ export function Machine() {
       <HeaterCooler pos={[0.75, 0.43, 0.0]} mats={mats} />
       <Vessel pos={[1.07, 0.96, 0.0]} mats={mats} />
       {/* circuit */}
-      <Part id="tubing"><Line curve={drain} so2Of={blood(['pre'])} mats={mats} /><Line curve={toOx} so2Of={blood(['pre'])} mats={mats} /><Line curve={ret} so2Of={blood(['post'])} mats={mats} /></Part>
+      <Part id="tubing"><Line curve={drain} so2Of={blood(['pre'])} mats={mats} /><Line curve={toOx} so2Of={blood(['pre'])} mats={mats} /><Line curve={ret} so2Of={blood(['post'])} mats={mats} /><Fitting curve={drain} u={0.06} mats={mats} /><Fitting curve={drain} u={0.5} mats={mats} /><Fitting curve={toOx} u={0.25} mats={mats} /><Fitting curve={ret} u={0.36} mats={mats} /><Fitting curve={ret} u={0.94} mats={mats} /></Part>
       {/* cannulae into the vessel (authored with side holes; drainage cannula longer and wider) */}
       <Part id="drain-cannula" position={[0.9, 1.06, 0.0]} rotation={[0, 0, -Math.PI / 2]}><Glb file="cannula_drain" mats={mats} /></Part>
       <Part id="return-cannula" position={[0.9, 0.86, 0.0]} rotation={[0, 0, -Math.PI / 2]}><Glb file="cannula_return" mats={mats} /></Part>

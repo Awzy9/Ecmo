@@ -148,8 +148,30 @@ def console_body():
             ex.append(cyl(f'scr{sx}{sz}', 0.004, 0.002, 'steel', (sx, -0.1513, sz), (math.pi / 2, 0, 0), 16))
     return join(ex, 'console_body')
 
+def rot_x90(o):
+    o.rotation_euler = (math.pi / 2, 0, 0); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.transform_apply(rotation=True); o.select_set(False)
+
+def connector():
+    """In-line barbed tubing connector (axis Z -> glTF Y) with two cable-tie bands; barbs sit inside the tubing bore."""
+    b = import_forma('connector'); set_mat(b, 'clear_dense'); weld_bevel_smooth(b, 0.0003, 2)
+    t = import_forma('connector_ties'); set_mat(t, 'accent'); weld_bevel_smooth(t, 0.0002, 1)
+    return join([b, t], 'connector')
+
+def clamp_body():
+    """Ratchet-style tube clamp. Tube runs along glTF Y; 'up' = glTF +Z; lever hinge axis = tube axis (matches Machine.tsx rotation.y)."""
+    parts = []
+    for f, m, bv in (('clamp_frame', 'accent', 0.0006), ('clamp_jaw', 'steel', 0.0003), ('clamp_teeth', 'steel_dark', 0.0)):
+        o = import_forma(f); set_mat(o, m); weld_bevel_smooth(o, bv, 2); rot_x90(o); parts.append(o)
+    return join(parts, 'clamp_body')
+
+def clamp_handle():
+    o = import_forma('clamp_handle'); set_mat(o, 'body_dark'); weld_bevel_smooth(o, 0.0004, 2); rot_x90(o)
+    pin = cyl('pin', 0.0035, 0.02, 'steel', (0, 0, 0), segs=20)  # hinge pin along Blender Z (= tube axis)
+    return join([o, pin], 'clamp_handle')
+
 PARTS = [('pump_cover', lambda: pump_cover()), ('impeller', lambda: impeller()), ('oxy_shell', lambda: oxy_shell()),
-         ('oxy_cap_top', lambda: oxy_cap(True)), ('oxy_cap_bottom', lambda: oxy_cap(False)), ('console_body', lambda: console_body())]
+         ('oxy_cap_top', lambda: oxy_cap(True)), ('oxy_cap_bottom', lambda: oxy_cap(False)), ('console_body', lambda: console_body()), ('connector', lambda: connector()), ('clamp_body', lambda: clamp_body()), ('clamp_handle', lambda: clamp_handle())]
 if __name__ == '__main__':
     only = [a for a in sys.argv if a in dict(PARTS)]
     for name, fn in PARTS:

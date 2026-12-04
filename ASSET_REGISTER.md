@@ -27,3 +27,10 @@ Visual scaling factors (documented, uniform, state-proportional): impeller 1/40 
 | console_body | Forma → Blender | 500×300×560 mm chassis, screen well, vents, handles; Blender adds feet/screws. |
 | Lab environment | `src/scene/Scene.tsx` | Procedural room, reflective floor (drei MeshReflectorMaterial); no downloaded assets. |
 Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node tools/build-assets.mjs`. Previews: `docs/screenshots/parts/`.
+
+### Iteration 3 — connectors, clamps, tubing
+| Part | Source | Notes |
+|---|---|---|
+| connector (+ties) | Forma → Blender | 58 mm in-line 3-barb connector, 8.8 mm bore, 2 cable-tie bands; 5 placed on the circuit curves (`Fitting` in Machine.tsx). Dimensions are assumptions (generic 3/8"-class). Mechanical only — shows no readings. |
+| clamp_body / clamp_handle | Forma → Blender | Ratchet-style tube clamp; lever hinge on the tube axis (bound to `clampDrain`/`clampReturn` control state). |
+| Tubing | Machine.tsx `Line` | 220 length × 32 radial segments, thinner clear wall so the SO₂-coloured blood reads deeper red. |
