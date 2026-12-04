@@ -105,3 +105,7 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - ChatGPT also advised: commit in topic commits before further changes; then oxygen content next to PaO₂ and H7 as a conditional (original failure kept in the amendment history); then rerun validation, screenshots, reviewer package. Commit NOT done: no user instruction to commit.
 - Machine tab now lists arterial O₂ content (CaO₂, mL/dL) next to PaO₂/SaO₂ (engine value arterial.cO2). H7 conditional rewording not done: needs a documented amendment, left for review.
 - Reviewer package written: docs/REVIEW_PACKAGE.md (physician / perfusionist / shared sections, status of evidence, known fails).
+
+## Repository visibility finding (2026-12-04)
+- `gh api repos/Awzy9/Ecmo` reports **public** (default branch = the working branch). CLAUDE.md forbids public deployment without authorization. Earlier commits were already pushed there; 7 newer commits are local only and NOT pushed. ChatGPT assumed a private repo; that assumption is wrong. Decision needed from the owner: make the repo private (or accept public source), before any further push.
+- No `.github/` workflows in the repo, so a push triggers no GitHub Actions; other integrations (Vercel etc.) not inspected.
