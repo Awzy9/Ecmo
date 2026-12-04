@@ -38,7 +38,7 @@ function MachineTab() {
     <div className="pane">
       <h3>Controls (read-only)</h3>
       <KV rows={[['Pump speed', fmt(c.rpm, 0, 'rpm')], ['Sweep gas flow', fmt(c.sweepLpm, 1, 'L/min')], ['FdO₂', fmt(100 * c.fdo2, 0, '%')], ['Water temperature', fmt(c.waterTempC, 1, '°C')], ['Drainage clamp', c.clampDrain ? 'closed' : 'open'], ['Return clamp', c.clampReturn ? 'closed' : 'open']]} />
-      <p className="note">Settings are changed on the 3D machine: drag a knob (Shift = fine), use the console touchscreen, or click a clamp. Keyboard: <kbd>[</kbd> <kbd>]</kbd> choose a control ({focusLabel ?? 'none selected'}), <kbd>↑</kbd><kbd>↓</kbd> adjust (Shift = fine), <kbd>Space</kbd> toggles a clamp, <kbd>A</kbd> acknowledges alarms, <kbd>Esc</kbd> clears.</p>
+      <p className="note machine-instructions"><span className="touch-instructions">Select Console or tap a component to inspect and operate it. Pinch to zoom.</span><span className="keyboard-instructions">Settings are changed on the 3D machine: drag a knob (Shift = fine), use the console touchscreen, or click a clamp. Keyboard: <kbd>[</kbd> <kbd>]</kbd> choose a control ({focusLabel ?? 'none selected'}), <kbd>↑</kbd><kbd>↓</kbd> adjust (Shift = fine), <kbd>Space</kbd> toggles a clamp, <kbd>A</kbd> acknowledges alarms, <kbd>Esc</kbd> clears.</span></p>
       <h3>Circuit (sensed values)</h3>
       <KV rows={[['Blood flow', fmt(s.flowLpm, 2, 'L/min')], ['Pump speed (actual)', fmt(o.rpmActual, 0, 'rpm')], ['P1 drainage', fmt(s.drainagePressure, 0, 'mmHg')], ['P2 pre-oxygenator', fmt(s.preOxPressure, 0, 'mmHg')], ['P3 post-oxygenator', fmt(s.postOxPressure, 0, 'mmHg')], ['Oxygenator ΔP', fmt(s.oxygenatorDp, 1, 'mmHg')], ['Pre-ox / post-ox SO₂', `${pc(o.preOx.so2)} / ${pc(o.postOx.so2)}`], ['Post-ox PO₂', fmt(o.postOx.po2, 0, 'mmHg')], ['Membrane O₂ transfer', fmt(o.o2TransferMlMin, 0, 'mL/min')], ['Membrane CO₂ removal', fmt(o.co2RemovalMlMin, 0, 'mL/min')], ['Exhaust gas PCO₂', fmt(o.sweepExhaustPco2, 0, 'mmHg')], ['Recirculation (Fick est.)', fmt(o.recirculationFick, 2)], ['ECMO flow / CO', fmt(o.ecmoFlowOverCO, 2)], ['Vein patency', fmt(o.venousPatency, 2)]]} />
       <h3>Modelled body (fictional)</h3>
@@ -287,12 +287,14 @@ export function usePhone(): boolean {
 }
 export function SidePanel() {
   const phone = usePhone();
+  const [drawerExpanded, setDrawerExpanded] = useState(false);
   const [tab, setTab] = useState<'machine' | 'tour' | 'inspect' | 'lab' | 'fault' | 'valid' | 'graphs'>('machine'); const v = useView();
   const t = v.selected && tab !== 'inspect' ? undefined : undefined; void t;
   const Tab = ({ id, label }: { id: typeof tab; label: string }) => <button role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>;
   return (
-    <div className="side">
-      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" /><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" />{phone && <Tab id="graphs" label="Graphs" />}</div>
+    <div className={`side ${phone && drawerExpanded ? 'drawer-expanded' : ''}`}>
+      <div className="tabs" role="tablist" aria-label="Side panel"><Tab id="machine" label="Machine" /><Tab id="tour" label="Tour" /><Tab id="inspect" label={v.selected ? 'Inspect •' : 'Inspect'} /><Tab id="lab" label="Physiology" />{!phone && <><Tab id="fault" label="Faults" /><Tab id="valid" label="Validation" /></>}{phone && <Tab id="graphs" label="Graphs" />}</div>
+      {phone && <div className="drawer-heading"><span>{tab === 'machine' ? 'Live equipment readings' : tab === 'tour' ? 'Guided learning' : tab === 'inspect' ? 'Component inspection' : tab === 'lab' ? 'Physiology laboratory' : tab === 'graphs' ? 'Live trends' : tab === 'fault' ? 'Circuit abnormalities' : 'Scientific validation'}</span><button className="btn drawer-toggle" aria-label={drawerExpanded ? 'Collapse information drawer' : 'Expand information drawer'} aria-expanded={drawerExpanded} onClick={() => setDrawerExpanded(!drawerExpanded)}>{drawerExpanded ? 'Collapse' : 'Expand'}</button><select className="sel drawer-more" aria-label="More learning sections" value={tab === 'fault' || tab === 'valid' ? tab : ''} onChange={(e) => setTab(e.target.value as typeof tab)}><option value="" disabled>More</option><option value="fault">Faults</option><option value="valid">Validation</option></select></div>}
       {tab === 'machine' && <MachineTab />}{tab === 'tour' && <TourTab />}{tab === 'inspect' && <InspectTab />}{tab === 'lab' && <LabTab />}{tab === 'fault' && <FaultTab />}{tab === 'valid' && <ValidationTab />}{tab === 'graphs' && phone && <div className="pane gpane"><Graphs /></div>}
     </div>
   );

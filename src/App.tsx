@@ -6,6 +6,7 @@ import { Graphs } from './ui/Graphs.tsx';
 import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
 import { getView } from './sim/context.tsx';
+import { fmt } from './format.ts';
 
 /** Keyboard path for every machine control: [ / ] choose a control, ↑/→ and ↓/← adjust (Shift = fine), Space/Enter toggles a clamp, A acknowledges alarms, Esc clears. */
 function useMachineKeyboard(sim: SimController) {
@@ -48,6 +49,35 @@ function useLayout() {
 
 function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
   const v = useView();
+  const phone = usePhone();
+  const chooseLook = (look: 'a' | 'b' | 'c') => {
+    try { window.localStorage.setItem('ecmo.look', look); } catch { /* storage unavailable */ }
+    setView({ look });
+  };
+  if (phone) return (
+    <div className="toolbar phone-tools" aria-label="Machine view controls">
+      <select className="sel camera-select" aria-label="Camera view" value={v.camera} onChange={(e) => setView({ camera: e.target.value })}>
+        {Object.entries(CAMERAS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+      </select>
+      <select className="sel view-select" aria-label="Inspection and display tools" value="" onChange={(e) => {
+        switch (e.target.value) {
+          case 'explode': setView({ explode: !v.explode }); break;
+          case 'cutaway': setView({ cutaway: !v.cutaway }); break;
+          case 'focus': if (v.selected) setView({ focus: !v.focus }); break;
+          case 'labels': setView({ labels: !v.labels }); break;
+          case 'a': case 'b': case 'c': chooseLook(e.target.value); break;
+        }
+      }}>
+        <option value="" disabled>View tools</option>
+        <option value="explode">{v.explode ? 'Close exploded view' : 'Exploded view'}</option>
+        <option value="cutaway">{v.cutaway ? 'Close cutaway' : 'Cutaway'}</option>
+        <option value="focus" disabled={!v.selected}>{v.focus ? 'Exit focus' : 'Focus selected part'}</option>
+        <option value="labels">{v.labels ? 'Hide labels' : 'Show labels'}</option>
+        <optgroup label="Appearance"><option value="a">Clinical lab</option><option value="b">Dark studio</option><option value="c">Teaching overlay</option></optgroup>
+      </select>
+      <button className="btn" aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)}>{L.collapsed ? 'Panel' : 'Expand 3D'}</button>
+    </div>
+  );
   return (
     <div className="toolbar">
       {Object.entries(CAMERAS).map(([k, c]) => <button key={k} className={`btn ${v.camera === k ? 'on' : ''}`} onClick={() => setView({ camera: k })}>{c.label}</button>)}
@@ -63,14 +93,26 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
 }
 function TimeBar({ sim }: { sim: SimController }) {
   useSimVersion();
+  const phone = usePhone();
   return (
     <div className="timebar">
       <button className={`btn ${sim.paused ? 'on' : ''}`} onClick={() => sim.setPaused(!sim.paused)}>{sim.paused ? '▶ Resume' : '⏸ Pause'}</button>
-      {[1, 2, 5, 10, 20].map((s) => <button key={s} className={`btn ${sim.speed === s ? 'on' : ''}`} onClick={() => sim.setSpeed(s)}>{s}×</button>)}
+      {phone ? <select className="sel speed-select" aria-label="Simulation speed" value={sim.speed} onChange={(e) => sim.setSpeed(Number(e.target.value))}>{[1, 2, 5, 10, 20].map((s) => <option key={s} value={s}>{s}×</option>)}</select> : [1, 2, 5, 10, 20].map((s) => <button key={s} className={`btn ${sim.speed === s ? 'on' : ''}`} onClick={() => sim.setSpeed(s)}>{s}×</button>)}
       <button className="btn" onClick={() => sim.reset()}>Reset</button>
       <button className={`btn ${sim.twin ? 'on' : ''}`} onClick={() => (sim.twin ? sim.disableCompare() : sim.enableCompare())} title="Starts a reference twin that keeps the settings of this moment; the graphs overlay it as an orange dashed line">{sim.twin ? 'Compare: on' : 'Compare'}</button>
     </div>
   );
+}
+/** Compact read-only live metrics; uses the same sensed values as the machine panel. */
+function MobileReadings({ sim }: { sim: SimController }) {
+  useSimVersion();
+  const o = sim.latest;
+  const metrics = [
+    ['Blood flow', fmt(o.sensed.flowLpm, 2), 'L/min'],
+    ['Pump speed', fmt(o.rpmActual, 0), 'rpm'],
+    ['Sweep setting', fmt(sim.engine.getInputs().controls.sweepLpm, 1), 'L/min'],
+  ];
+  return <div className="mobile-readings" aria-label="Live simulator readings">{metrics.map(([label, value, unit]) => <div className="reading" key={label}><span>{label}</span><strong>{value} <small>{unit}</small></strong></div>)}</div>;
 }
 export function App() {
   const sim = useMemo(() => new SimController(), []);
@@ -83,8 +125,8 @@ export function App() {
   return (
     <SimCtx.Provider value={sim}>
       <div className={`app ${L.collapsed ? 'nopanel' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>
-        <div className={`banner ${bannerOpen ? 'open' : ''}`}><b>Educational simulation only.</b><span className="b-short"> Fictional model · <b>not clinically validated</b>. <button className="linkbtn" onClick={() => setBannerOpen(!bannerOpen)} aria-expanded={bannerOpen}>{bannerOpen ? 'Less' : 'More'}</button></span><span className="b-long"> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</span></div>
-        <div className="stage"><Scene /><Toolbar L={L} /><TimeBar sim={sim} /></div>
+        <div className={`banner ${bannerOpen ? 'open' : ''}`}><span className="mobile-brand">ECMO <span>3D LAB</span></span><b>Educational simulation only.</b><span className="b-short"> Fictional model · <b>not clinically validated</b>. <button className="linkbtn" onClick={() => setBannerOpen(!bannerOpen)} aria-expanded={bannerOpen}>{bannerOpen ? 'Less' : 'More'}</button></span><span className="b-long"> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</span></div>
+        <div className="stage"><Toolbar L={L} />{phone && <MobileReadings sim={sim} />}<div className="scene-viewport"><Scene /></div><TimeBar sim={sim} /></div>
         {!L.collapsed && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}
         {!L.collapsed && <SidePanel />}
         {!phone && <Graphs />}

@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><title>Concept A — Bone & Blood (light clinical)</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#F3F1EC;--card:#FFFFFF;--ink:#15242B;--mut:#5C6B72;--line:#DAD6CC;--teal:#0E8C86;--art:#D8352F;--ven:#55304F}
+*{box-sizing:border-box;margin:0}body{background:#cfcac0;display:flex;gap:28px;padding:28px;font-family:'Public Sans',sans-serif;color:var(--ink)}
+.ph{width:390px;height:844px;background:var(--bone);border-radius:38px;overflow:hidden;position:relative;box-shadow:0 20px 60px #0004}
+.hd{height:92px;padding:46px 16px 0;display:flex;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--teal);display:grid;place-items:center}
+.hd b{font:600 17px 'Barlow Semi Condensed';letter-spacing:.2px}.hd small{display:block;font-size:11px;color:var(--mut);margin-top:-1px}
+.chip{margin-left:auto;display:flex;align-items:center;gap:6px;font:600 13px 'Barlow Semi Condensed';background:#E6F3F1;color:#0A6E69;padding:6px 10px;border-radius:99px}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.ib{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;background:var(--card)}
+.stage{position:absolute;top:92px;left:0;right:0;height:430px;background:url(scene.png) 0 -150px/390px auto;filter:saturate(.9) brightness(1.06)}
+.pb{position:absolute;top:104px;left:12px;display:flex;align-items:center;gap:2px;background:#fffd;border:1px solid var(--line);border-radius:12px;padding:3px;backdrop-filter:blur(6px)}
+.pb span{font:600 13px 'Barlow Semi Condensed';padding:6px 9px;border-radius:9px;color:var(--mut)}.pb .on{background:var(--ink);color:#fff}
+.pb .sep{width:1px;height:20px;background:var(--line);padding:0;margin:0 3px}
+.pb svg{margin:0 6px}
+.tgl{position:absolute;top:104px;right:12px;display:flex;flex-direction:column;gap:8px}
+.tgl .ib{background:#fffd}
+.lab{position:absolute;font:600 12px 'Barlow Semi Condensed';background:#fff;border:1px solid var(--line);border-radius:7px;padding:3px 7px;box-shadow:0 2px 6px #0002}
+.lab b{color:var(--art)}
+.sheet{position:absolute;left:0;right:0;top:470px;bottom:78px;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px #0002;padding:8px 14px 0}
+.grab{width:40px;height:5px;border-radius:3px;background:#C9C5BB;margin:0 auto 10px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.k{border:1px solid var(--line);border-radius:14px;padding:10px 11px;background:var(--bone)}
+.k label{font:500 12px 'Public Sans';color:var(--mut)}
+.k .n{font:700 38px/1.05 'Barlow Semi Condensed';letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.k .u{font:500 12px 'Public Sans';color:var(--mut);margin-left:3px}
+.k.big .n{font-size:50px}.k .s{display:inline-block;margin-top:4px;font:600 11px 'Public Sans';padding:2px 6px;border-radius:5px;background:#fff;border:1px solid var(--line);color:var(--mut)}
+.art .n{color:var(--art)}.ven .n{color:var(--ven)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row .k .n{font-size:30px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 6px 0}
+.nav div{flex:1;text-align:center;font:500 11px 'Public Sans';color:var(--mut)}.nav div svg{display:block;margin:2px auto 3px}
+.nav .on{color:var(--teal);font-weight:600}
+/* frame 2: operation mode */
+.op .stage{top:0;height:844px;background-position:-150px -120px;background-size:700px auto}
+.opbar{position:absolute;top:50px;left:12px;right:12px;display:flex;align-items:center;gap:8px}
+.opbar .ex{margin-left:auto}
+.dock{position:absolute;left:12px;right:12px;bottom:26px;background:#fffe;border:1px solid var(--line);border-radius:22px;padding:12px;backdrop-filter:blur(8px);box-shadow:0 10px 30px #0003}
+.dock h4{font:600 13px 'Public Sans';display:flex;justify-content:space-between}
+.dock h4 span{font:700 30px 'Barlow Semi Condensed'}
+.sl{height:44px;border-radius:12px;background:var(--bone);border:1px solid var(--line);position:relative;margin:8px 0}
+.sl i{position:absolute;left:0;top:0;bottom:0;width:62%;background:#cfe9e6;border-radius:11px}
+.sl b{position:absolute;left:calc(62% - 22px);top:3px;width:38px;height:36px;border-radius:10px;background:var(--teal)}
+.steps{display:flex;gap:8px}.steps div{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;font:600 18px 'Barlow Semi Condensed';background:#fff}
+</style>
+<div class="ph"><div class="hd"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></div><div><b>ECMO Lab</b><small>Educational · fictional model</small></div><div class="chip"><i></i>VV · Running</div></div>
+<div class="stage"></div>
+<div class="pb"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--ink)"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg><span class="sep"></span><span class="on">1×</span><span>2×</span><span>5×</span><span>10×</span><span class="sep"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></div>
+<div class="tgl"><div class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><path d="M20 12H4M12 4v16" opacity=".0"/><path d="M4 7h10l4 5-4 5H4z"/></svg></div><div class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div></div>
+<div class="lab" style="left:150px;top:300px">Q <b>4.52</b> L/min</div><div class="lab" style="left:250px;top:392px">Recirc <b>7 %</b></div>
+<div class="sheet"><div class="grab"></div>
+<div class="hero"><div class="k big art"><label>Blood flow</label><div><span class="n">4.52</span><span class="u">L/min</span></div><span class="s">S</span></div><div class="k"><label>PaO₂</label><div><span class="n">231</span><span class="u">mmHg</span></div><span class="s">S</span></div><div class="k"><label>PaCO₂</label><div><span class="n">37.7</span><span class="u">mmHg</span></div><span class="s">S</span></div></div>
+<div class="row"><div class="k ven"><label>Drainage P1</label><div><span class="n">−44</span><span class="u">mmHg</span></div></div><div class="k"><label>Recirculation</label><div><span class="n">7</span><span class="u">%</span></div><span class="s">E</span></div></div></div>
+<div class="nav"><div class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 21h8M12 15v6"/></svg>Machine</div><div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>Inspect</div><div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Body</div><div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/></svg>Trends</div><div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 5h-6"/></svg>Learn</div></div></div>
+
+<div class="ph op"><div class="stage"></div>
+<div class="opbar"><div class="ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></div><div class="chip">Pump speed</div><div class="ib ex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+<div class="lab" style="left:120px;top:330px">Pump head</div>
+<div class="dock"><h4>Pump speed <span>3 200 <small style="font:500 13px 'Public Sans';color:var(--mut)">rpm</small></span></h4><div class="sl"><i></i><b></b></div><div class="steps"><div>−100</div><div>−10</div><div>+10</div><div>+100</div></div>
+<div class="row" style="margin-top:10px"><div class="k art"><label>Blood flow</label><div><span class="n">4.52</span><span class="u">L/min</span></div></div><div class="k"><label>Drainage P1</label><div><span class="n">−44</span><span class="u">mmHg</span></div></div></div></div></div>

@@ -82,14 +82,16 @@ export function Scene() {
   const CONCEPT = conceptFor(useView().look);
   const [tier, setTier] = useState(initialTier);
   const T = TIERS[tier];
+  const [q, setQ] = useState(0.6);   // adaptive resolution factor 0..1 (see quality.ts)
+  const dpr = Math.min(window.devicePixelRatio || 1, T.dpr[0] + (T.dpr[1] - T.dpr[0]) * q);
   useEffect(() => { setCurrentTier(tier); }, [tier]);
   useEffect(() => { const o = new URLSearchParams(window.location.search).get('transmission'); setTransmissionEnabled(o === '1' ? true : o === '0' ? false : T.transmission); }, [T.transmission]);
   const sim = useSim(); // R3F renders in its own React root: context must be re-provided inside the Canvas
   return (
-    <Canvas shadows={T.shadows} dpr={T.dpr} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT.exposure ?? 0.92, preserveDrawingBuffer: true }}
+    <Canvas shadows={T.shadows} dpr={Math.max(dpr, T.dpr[0])} camera={{ position: CAMERAS.overview.pos, fov: 38, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT.exposure ?? 0.92, preserveDrawingBuffer: import.meta.env.DEV }}
       onPointerMissed={() => setView({ selected: null, focus: false })}>
       <SimCtx.Provider value={sim}>
-      <PerformanceMonitor onDecline={() => setTier(lowerTier)} flipflops={2} />
+      <PerformanceMonitor onChange={({ factor }) => setQ(factor)} onDecline={() => { if (q <= 0.15) setTier(lowerTier); }} flipflops={3} />
       <color attach="background" args={[CONCEPT.background ?? '#c9d3da']} />
       <fog attach="fog" args={[CONCEPT.background ?? '#c9d3da', CONCEPT.fogNear ?? 7, CONCEPT.fogFar ?? 15]} />
       <hemisphereLight args={CONCEPT ? CONCEPT.hemi : ['#f2f7fb', '#8b96a0', 0.9]} />
@@ -105,7 +107,7 @@ export function Scene() {
       </Environment>}
       {/* training-laboratory room: polished resin floor (planar reflection of the actual machine), pale walls, wainscot band, ceiling light panels */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.3, 0, 0]}><circleGeometry args={[6, 96]} />
-        <MeshReflectorMaterial resolution={T.reflectorRes} blur={[400, 120]} mixBlur={1} mixStrength={T.reflector ? (CONCEPT.floor.mix ?? 0.55) : 0} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color={CONCEPT.floor.color ?? '#9aa6af'} metalness={CONCEPT.floor.metalness ?? 0.15} />
+        {T.reflector ? <MeshReflectorMaterial resolution={T.reflectorRes} blur={[400, 120]} mixBlur={1} mixStrength={CONCEPT.floor.mix ?? 0.55} mirror={0} roughness={0.9} depthScale={0.2} minDepthThreshold={0.6} maxDepthThreshold={1.2} color={CONCEPT.floor.color ?? '#9aa6af'} metalness={CONCEPT.floor.metalness ?? 0.15} /> : <meshStandardMaterial color={CONCEPT.floor.color} roughness={0.9} metalness={0} />}
       </mesh>
       <mesh position={[0.3, 2.0, 0]}><cylinderGeometry args={[5.5, 5.5, 4, 64, 1, true]} /><meshStandardMaterial color={CONCEPT.wall ?? '#e4eaee'} roughness={0.85} side={THREE.BackSide} /></mesh>
       {(!CONCEPT || CONCEPT.band) && <mesh position={[0.3, 0.55, 0]}><cylinderGeometry args={[5.45, 5.45, 1.1, 64, 1, true]} /><meshStandardMaterial color={CONCEPT.band ?? '#6f8ea3'} roughness={0.6} side={THREE.BackSide} /></mesh>}

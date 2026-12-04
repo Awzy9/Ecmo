@@ -7,7 +7,7 @@ const open = async (page: Page, o: { w?: number; h?: number; cam?: string } = {}
   await page.setViewportSize({ width: o.w ?? 1366, height: o.h ?? 768 });
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`/?quality=efficient${o.cam ? `&cam=${o.cam}` : ''}`);
-  await page.waitForFunction(() => (window as any).__ecmo?.ready === true && !!(window as any).__ecmo.sim?.latest, undefined, { timeout: 60000 });
+  await page.waitForFunction(() => (window as any).__ecmo?.ready === true && !!(window as any).__ecmo.sim?.latest, undefined, { timeout: 120000 });   // first run also pays Vite's cold dependency optimisation
   await expect(page.locator('.stage canvas').first()).toBeVisible();
   await settleCamera(page);
   return errors;

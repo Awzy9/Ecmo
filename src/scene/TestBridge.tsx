@@ -37,6 +37,17 @@ export function TestBridge() {
     };
     /** Counts meshes carrying a faded (ghost) material inside and outside the part `id`. */
     a.ghostStats = (id: string) => { const s = { inGhost: 0, inTotal: 0, outGhost: 0, outTotal: 0 }; scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return; const inside = inPart(m, id), ghost = !!(m.material as THREE.Material).userData.ghostOf; if (inside) { s.inTotal++; if (ghost) s.inGhost++; } else if (m.userData.partId === undefined) { let p: THREE.Object3D | null = m, owned = false; for (; p; p = p.parent) if (p.userData.partId) { owned = true; break; } if (owned) { s.outTotal++; if (ghost) s.outGhost++; } } }); return s; };
+    /** Render cost at several pixel ratios: synchronous render + 1-pixel readPixels (forces the GPU to finish) per frame, median of `n` after warm-up. Restores the original ratio. Dev/test only. */
+    a.bench = (ratios: number[], n = 30) => {
+      const orig = gl.getPixelRatio(), ctx = gl.getContext(), px1 = new Uint8Array(4); const out: { dpr: number; px: number; ms: number; p90: number }[] = [];
+      for (const r of ratios) {
+        gl.setPixelRatio(r); const t: number[] = [];
+        for (let i = 0; i < n + 5; i++) { const t0 = performance.now(); gl.render(scene, camera); ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px1); if (i >= 5) t.push(performance.now() - t0); }
+        t.sort((x, y) => x - y); const sz = gl.getSize(new THREE.Vector2());
+        out.push({ dpr: r, px: Math.round(sz.x * r) * Math.round(sz.y * r), ms: +t[Math.floor(t.length / 2)].toFixed(2), p90: +t[Math.floor(t.length * 0.9)].toFixed(2) });
+      }
+      gl.setPixelRatio(orig); return { ...out.reduce((acc, o) => ({ ...acc, [o.dpr]: o }), {}), calls: gl.info.render.calls, tris: gl.info.render.triangles };
+    };
     a.targetDistance = (id: string) => { const o = findPart(scene, id); if (!o || !controls) return null; return new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).distanceTo(controls.target); };
   }, [scene, camera, gl, controls]);
   useFrame(() => {
