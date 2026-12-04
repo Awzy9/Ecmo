@@ -332,7 +332,7 @@ export function Machine() {
   const focusId = v.focus ? v.selected : null;
   useEffect(() => { applyFocus(root.current, focusId); }, [focusId, v.look, v.cutaway, ex > 0, tier]);
   return (
-    <group ref={root}>
+    <group name="ecmo-workstation" ref={root}>
       <Part id="trolley"><Glb file="trolley" mats={mats} /></Part>
       <Console pos={[-0.35, 1.3, -0.06]} mats={mats} />
       <PumpHead pos={pumpPos} mats={mats} explode={ex} cut={cutPump} cutaway={v.cutaway} />

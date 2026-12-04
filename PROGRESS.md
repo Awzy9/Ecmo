@@ -133,3 +133,11 @@ The archived overview and phone screenshots show the original exposed mast, visu
 The laboratory has a new measurement strip, severity-aware alarm shortcut, compact playback, component picker, equipment control menu, view presets, guided-tour progress and a machine-only viewport. The phone layout starts with the machine visible, groups secondary tools in More and adds expandable drawers and a single selected-component label. Tier changes affect only rendering. The assumption-based chassis size is locked in the existing asset test with the same tolerance.
 
 The production page was opened in Chrome. The browser reported that its WebGL context could not be created. The local Playwright runner could start the application server but found no Chrome executable, so browser screenshots of the redesign, on-device iPhone performance and full interaction playback need a WebGL-enabled browser.
+
+### Camera and graphics recovery follow-up
+
+The overview now fits the assembled GLB bounds into the available viewport, including changes when the measurements drawer opens. Focus and close-up presets use the same projection calculation. Exploded views reserve room for part travel. Mouse or touch orbit immediately takes over during camera movement. Six viewport configurations and the exploded oxygenator are covered by projection checks against the actual chassis, console and oxygenator assets.
+
+If WebGL cannot initialize, the viewport presents a labelled still of the equipment. The live measurements, workstation controls, graphs and learning panels remain available independently. The Playwright suite includes a simulated WebGL startup failure so this behavior can be checked in an installed Chrome.
+
+The [offline framing review](docs/screenshots/redesign/camera-framing-blender.jpg) shows the equipment at desktop, tablet and iPhone stage proportions before and after opening the drawer. It uses the camera-fit calculation and the assembled Blender assets. Browser layout and GPU performance still require an interactive review.

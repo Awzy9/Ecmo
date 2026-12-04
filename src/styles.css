@@ -97,6 +97,31 @@ h1 { font-size: clamp(18px, 2vw, 25px); font-weight: 720; margin: 0; letter-spac
 .stage { position: relative; isolation: isolate; overflow: hidden; min-height: 0; border: 1px solid #c6d3d2; border-radius: 18px; background: #d6e0df; }
 .stage-surface { position: absolute; inset: 0; }
 .stage canvas { display: block; }
+.stage-fallback {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 52px 14px 58px;
+  background: linear-gradient(#b6c3c3, #e0e8e6);
+}
+.stage-fallback img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; }
+.stage-fallback figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 530px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+  text-align: center;
+  font-size: 12px;
+}
 .stage-message { position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--tx); background: var(--panel); border-radius: 10px; padding: 12px 16px; max-width: 85%; width: max-content; }
 .toolbar, .timebar { position: absolute; z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; max-width: calc(100% - 20px); }
 .toolbar { top: 10px; left: 10px; }

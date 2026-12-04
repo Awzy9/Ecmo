@@ -31,15 +31,9 @@ export function applyFocus(root: THREE.Object3D, focusId: string | null) {
   });
 }
 
-/** Camera goal framing the Part `id`: keeps the current viewing direction, distance chosen from the bounding box and the vertical field of view. */
-export function frameGoal(scene: THREE.Object3D, id: string, camera: THREE.PerspectiveCamera, target: THREE.Vector3) {
-  let part: THREE.Object3D | null = null; scene.traverse((o) => { if (!part && o.userData.partId === id) part = o; });
-  if (!part) return null;
-  const box = new THREE.Box3().setFromObject(part); if (box.isEmpty()) return null;
-  const centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-  const radius = 0.5 * Math.max(size.x, size.y, size.z, 0.05);
-  const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect);
-  const dist = Math.max((radius / halfFov) * 1.7, 0.3);
-  const dir = camera.position.clone().sub(target).normalize();
-  return { pos: centre.clone().addScaledVector(dir, dist), target: centre };
+/** Locate the selected component by the same ID used for inspection. */
+export function findPart(scene: THREE.Object3D, id: string) {
+  let part: THREE.Object3D | undefined;
+  scene.traverse((object) => { if (!part && object.userData.partId === id) part = object; });
+  return part;
 }

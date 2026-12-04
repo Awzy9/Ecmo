@@ -103,3 +103,22 @@ test('E9 Focus is disabled without a selection and Escape clears the control foc
   await page.keyboard.press('Escape');
   await expect(focus).toBeDisabled();
 });
+
+test('E10 continues to show live measurements and accept settings when WebGL is unavailable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, options?: unknown) {
+      if (type === 'webgl2' || type === 'webgl' || type === 'experimental-webgl') return null;
+      return Reflect.apply(getContext, this, [type, options]);
+    } as typeof getContext;
+  });
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('Interactive 3D is unavailable');
+  await expect(page.getByRole('img', { name: /ECMO training workstation/ })).toBeVisible();
+  await expect(page.getByLabel('Live measurements')).toBeVisible();
+  const before = (await ctl(page)).rpm;
+  await page.getByRole('button', { name: 'Controls', exact: true }).click();
+  await page.getByRole('button', { name: 'Increase Pump speed' }).click();
+  expect((await ctl(page)).rpm).toBe(before + 100);
+});

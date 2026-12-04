@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TIERS, initialTier, lowerTier, pixelRatio, setCurrentTier } from './quality.ts';
 import { setTransmissionEnabled } from './materials.tsx';
-import { frameGoal } from './focusMode.ts';
+import { findPart } from './focusMode.ts';
+import { cameraInsets, fitCamera, viewportFov, type CameraPose } from './framing.ts';
+import workstationStill from '../../docs/screenshots/redesign/workstation-blender.jpg';
 import { Machine } from './Machine.tsx';
 import { conceptFor } from './concepts.ts';
 import { useView, setView, useSim, SimCtx } from '../sim/context.tsx';
@@ -58,11 +60,21 @@ function GroundShadows() {
   </mesh>;
 }
 
+function SceneFallback({ retry }: { retry?: () => void }) {
+  return <figure className="stage-fallback">
+    <img src={workstationStill} alt="ECMO training workstation showing the console, pump, membrane oxygenator and tubing" />
+    <figcaption>
+      <span role="status">Interactive 3D is unavailable. Workstation controls and live measurements are available.</span>
+      {retry && <button className="btn" onClick={retry}>Retry 3D</button>}
+    </figcaption>
+  </figure>;
+}
+
 export class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    if (this.state.failed) return <div className="stage-message">The 3D view could not start. <button className="btn" onClick={() => this.setState({ failed: false })}>Try again</button></div>;
+    if (this.state.failed) return <SceneFallback retry={() => this.setState({ failed: false })} />;
     return this.props.children;
   }
 }
@@ -81,31 +93,75 @@ function ContextGuard() {
   return null;
 }
 
+const CAMERA_PARTS: Record<string, string> = {
+  console: 'console', pump: 'pump', oxygenator: 'oxygenator',
+  patient: 'vessel', blender: 'blender', heater: 'heater',
+};
+
 function Rig() {
-  const v = useView(); const controls = useThree((s) => s.controls) as any; const { camera } = useThree();
-  const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null); const scene = useThree((s) => s.scene);
-  const size = useThree((st) => st.size);
+  const v = useView();
+  const focusedPart = v.focus ? v.selected : null;
+  const controls = useThree((state) => state.controls) as {
+    target: THREE.Vector3;
+    update: () => void;
+    addEventListener: (name: 'start', listener: () => void) => void;
+    removeEventListener: (name: 'start', listener: () => void) => void;
+  } | null;
+  const { camera, scene, size: { width, height } } = useThree();
+  const goal = useRef<CameraPose | null>(null);
+  const firstFrame = useRef(true);
   useEffect(() => {
+    if (!controls) return;
+    const cancelFlight = () => { goal.current = null; };
+    controls.addEventListener('start', cancelFlight);
+    return () => controls.removeEventListener('start', cancelFlight);
+  }, [controls]);
+  useEffect(() => {
+    if (!controls || width < 1 || height < 1) return;
     const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / Math.max(size.height, 1);
-    const halfHorizontal = Math.tan(THREE.MathUtils.degToRad(42) / 2) * 1.13;
-    cam.fov = Math.max(44, Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(halfHorizontal / aspect))));
+    const aspect = width / height;
+    cam.fov = viewportFov(aspect);
+    cam.aspect = aspect;
     cam.updateProjectionMatrix();
-  }, [size.width, size.height, camera]);
-  useEffect(() => {
-    if (v.focus) return;
-    const preset = CAMERAS[v.camera];
-    if (preset) goal.current = { pos: new THREE.Vector3(...preset.pos), target: new THREE.Vector3(...preset.target) };
-  }, [v.camera, v.focus]);
-  useEffect(() => {
-    if (!v.focus || !v.selected || !controls) return;
-    const framing = frameGoal(scene, v.selected, camera as THREE.PerspectiveCamera, controls.target);
-    if (framing) goal.current = framing;
-  }, [v.focus, v.selected, controls, camera, scene, size.width, size.height]);
-  useFrame(() => {
+
+    const preset = CAMERAS[v.camera] ?? CAMERAS.overview;
+    const view = { pos: new THREE.Vector3(...preset.pos), target: new THREE.Vector3(...preset.target) };
+    const partId = focusedPart ?? CAMERA_PARTS[v.camera];
+    const subject = v.camera === 'overview' && !v.focus
+      ? scene.getObjectByName('ecmo-workstation')
+      : partId && findPart(scene, partId);
+    const bounds = subject ? new THREE.Box3().setFromObject(subject) : new THREE.Box3();
+    if (!bounds.isEmpty()) {
+      if (v.explode && (v.camera === 'overview' || partId === 'pump' || partId === 'oxygenator')) {
+        // Reserve room for the assembly animation before the moving groups reach their final positions.
+        bounds.expandByScalar(0.16);
+      }
+      if (v.focus) {
+        view.target = bounds.getCenter(new THREE.Vector3());
+        view.pos = camera.position.clone().sub(controls.target).add(view.target);
+      } else if (v.camera === 'overview') {
+        const direction = view.pos.sub(view.target);
+        view.target = bounds.getCenter(new THREE.Vector3());
+        view.pos = direction.add(view.target);
+      }
+    }
+    const minDistance = v.focus ? 0.3 : v.camera === 'overview' ? 1.8 : view.pos.distanceTo(view.target);
+    goal.current = fitCamera(bounds, view, cam.fov, aspect, cameraInsets(width, height), minDistance);
+    if (firstFrame.current) {
+      firstFrame.current = false;
+      camera.position.copy(goal.current.pos);
+      controls.target.copy(goal.current.target);
+      controls.update();
+      goal.current = null;
+    }
+  }, [v.camera, v.focus, focusedPart, v.explode, controls, camera, scene, width, height]);
+  useFrame((_, dt) => {
     if (!goal.current || !controls) return;
-    camera.position.lerp(goal.current.pos, 0.08); controls.target.lerp(goal.current.target, 0.08); controls.update();
-    if (camera.position.distanceTo(goal.current.pos) < 0.005) goal.current = null;
+    const weight = 1 - Math.exp(-6.4 * dt);
+    camera.position.lerp(goal.current.pos, weight);
+    controls.target.lerp(goal.current.target, weight);
+    if (camera.position.distanceTo(goal.current.pos) < 0.005 && controls.target.distanceTo(goal.current.target) < 0.005) goal.current = null;
+    controls.update();
   });
   return null;
 }
@@ -131,7 +187,7 @@ export function Scene() {
   useEffect(() => { const o = new URLSearchParams(window.location.search).get('transmission'); setTransmissionEnabled(o === '1' ? true : o === '0' ? false : T.transmission); }, [T.transmission]);
   const sim = useSim(); // R3F renders in its own React root: context must be re-provided inside the Canvas
   return (
-    <div className="stage-surface" ref={surface}><Suspense fallback={<div className="stage-message">Loading 3D workstation…</div>}><Canvas fallback={<div className="stage-message">3D rendering is unavailable in this browser.</div>} shadows={T.shadows} dpr={dpr} camera={{ position: CAMERAS.overview.pos, fov: 44, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT.exposure ?? 0.92, powerPreference: 'high-performance' }}
+    <div className="stage-surface" ref={surface}><Suspense fallback={<div className="stage-message">Loading 3D workstation…</div>}><Canvas fallback={<SceneFallback />} shadows={T.shadows} dpr={dpr} camera={{ position: CAMERAS.overview.pos, fov: 44, near: 0.05, far: 30 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: CONCEPT.exposure ?? 0.92, powerPreference: 'high-performance' }}
       onPointerMissed={() => setView({ selected: null, focus: false })}>
       <SimCtx.Provider value={sim}>
       {allowAdapt && <PerformanceMonitor onDecline={() => setTier(lowerTier)} flipflops={2} />}
