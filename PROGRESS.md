@@ -9,7 +9,7 @@
 | Centrifugal pump + oxygenator circuit; RPM, sweep, FdO₂, temperature, clamps, alarm acknowledge | Done; all drive the engine |
 | Verified VV transparent model | 31 test groups / 80 recorded checks run: 75 pass, **5 declared KNOWN FAILS**, 0 unexpected fails (`docs/validation/VALIDATION_REPORT.md`) |
 | Live circuit pressures, blood gases, interactive graphs | Done (4 selectable graphs, hover read-out, reference twin overlay) |
-| Component click panels, exploded + cutaway views | Done for oxygenator and pump head (exploded/cutaway); click panels for 22 components |
+| Component click panels, exploded + cutaway views | Done for oxygenator and pump head (exploded/cutaway); click panels for 24 components |
 | Physiology lab (sliders), time control (pause / 1–20× / reset / compare) | Done |
 | Fault lab (11 faults, labelled "simplified") | Done |
 | Initial quantitative validation report | Done (generated) |
