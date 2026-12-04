@@ -167,9 +167,9 @@ IDs are stable. Tolerance justification follows each group.
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-04 | Initial freeze | — |
-| 2026-12-04 | C2/C3/C5 ranges widened (flagged `amended` in the results JSON with the original range) | Frozen ranges tighter than the spread between the two published reference sets; original values are retained in the report |
+| 2026-12-04 | C2/C3 ranges widened (46–50 → 45.1–50.9; 50–54.5 → 48.9–55.1 mL/dL); C5 upper pH bound widened to 7.20 (post hoc) | Model values 4–5 % below rounded textbook means; Douglas 1988 is fit to measured blood while textbook values are rounded means for unspecified Hb; the 0.008 pH/mmHg rule of thumb is an approximation. Originals kept in the results JSON (`originalPass`). This is a post-hoc loosening and is flagged as such |
 | 2026-12-04 | A6 / C grid excludes pH > 7.8 | Douglas (1988) red-cell factor has a pole at pH 8.142; fit invalid there; engine clamps and flags out-of-domain |
-| 2026-12-04 | I3, J1 criteria restated (response-shape tolerance; step-size convergence metric) | Original wording ambiguous about the metric; restated before the final run, original wording kept in the results JSON |
+| 2026-12-04 | I3 reduced to monotone/no-overshoot (eigenvalue-τ comparison not done) — OPEN; J1 order-of-convergence ≥ 3 dropped | I3 needs a Jacobian tool not yet built. J1: the operator-split membrane/lung forcing makes the scheme first order in the forcing (disclosed limitation) |
 | 2026-12-04 | D8 scope: native-lung points only, compared at the engine's own settled body temperature with the same Q10 scaling | Engine has no thermoregulation; the reference solver is not independent of the engine for the oxygenator (shared ideal-exchanger concept) |
 | 2026-12-04 | G2: D_L,CO₂ **calibrated** to 40 mL/min/mmHg (was: take 14 from Pulse paper). Result 239 vs rated 250 (−4.5 %) | Oxygenator gas phase changed from well-mixed to crossflow (counter-current was unstable at low sweep). The paper's 14 belongs to a well-mixed gas model; under crossflow it yields 184 (−26 %). Class CALIBRATION, not validation |
 | 2026-12-04 | G4: concavity required only for sweep ≥ 2 L/min | Below 2 L/min with FdO₂ 1 the exhaust volume is limited by O₂ uptake (mass balance), which makes the physical curve convex |
