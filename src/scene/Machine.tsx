@@ -194,7 +194,7 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
     blink.current = Math.floor(now * 2) % 2 === 0;
     if (now - t0.current > 0.2) { // 5 Hz redraw of the display from engine outputs
       t0.current = now; const ctl = sim.engine.getInputs().controls;
-      drawScreen((tex.image as HTMLCanvasElement).getContext('2d')!, 730, 500, o, ctl.rpm, ctl.sweepLpm, ctl.fdo2, ctl.waterTempC, blink.current, sim.paused); tex.needsUpdate = true;
+      drawScreen((tex.image as HTMLCanvasElement).getContext('2d')!, 730, 500, { ...o, time: o.time - sim.t0 }, ctl.rpm, ctl.sweepLpm, ctl.fdo2, ctl.waterTempC, blink.current, sim.paused); tex.needsUpdate = true;
     }
     const act = o.alarms.filter((a) => a.active), un = act.filter((a) => !a.acknowledged);
     const lvl = (s: string) => (un.some((a) => a.severity === s) ? (blink.current ? 3 : 0.2) : act.some((a) => a.severity === s) ? 0.8 : 0.03);
