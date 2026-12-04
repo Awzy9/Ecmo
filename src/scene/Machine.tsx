@@ -4,19 +4,22 @@
 //   blood colour    ← pre/post-oxygenator SO2 from the blood model
 //   vein calibre    ← venousPatency, clamps ← control state, lamps/screens ← alarms and sensed values
 import * as THREE from 'three';
-import { useRef, useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useRef, useMemo, useState, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, useHelper } from '@react-three/drei';
-import { Glb } from './Glb.tsx';
+import { Glb, GlbInstances } from './Glb.tsx';
 import { useSim, useView, setView, getView } from '../sim/context.tsx';
 import { useMaterials, type Mats } from './materials.tsx';
-import { drawScreen } from './touchscreen.ts';
-import { touchHit } from './touchscreen.ts';
+import { applyFocus } from './focusMode.ts';
+import { FIBRES_BY_TIER, getTier, subscribeTier } from './quality.ts';
+import { drawScreen, touchHit, type Page } from './touchscreen.ts';
+import { applyTouchAction } from '../sim/machineKeys.ts';
 import { makeCircuitCurves, TUBE_R, TUBE_ID_RATIO, PART_SCALE } from './circuitPaths.ts';
 import { fmt } from '../format.ts';
 
 export const VIS_RPM = 1 / 40; // visual slow-motion: impeller turns at RPM/40 so that it is visible (documented in ASSET_REGISTER.md)
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const COARSE_POINTER = (() => { try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; } })();
 const lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
 
 /** Clone of the clear-plastic material that is clipped by `plane` when cutaway is on. */
@@ -27,7 +30,8 @@ function useClear(mats: Mats, plane: THREE.Plane, cutaway: boolean) {
 function Part({ id, position, children, rotation }: { id: string; position?: [number, number, number]; rotation?: [number, number, number]; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null!);
   const v = useView();
-  useHelper((v.selected === id || v.hovered === id ? ref : { current: null }) as any, THREE.BoxHelper, v.selected === id ? '#4dd0ff' : '#ffd84d');
+  useEffect(() => { ref.current.userData.partId = id; }, [id]);
+  useHelper((v.selected === id || v.hovered === id || v.focusCtl === id ? ref : { current: null }) as any, THREE.BoxHelper, v.focusCtl === id ? '#ff9f43' : v.selected === id ? '#4dd0ff' : '#ffd84d');   // orange = keyboard-focused control
   return (
     <group ref={ref} position={position} rotation={rotation}
       onClick={(e) => { e.stopPropagation(); setView({ selected: id }); }}
@@ -85,9 +89,11 @@ function Line({ curve, so2Of, mats, radius = TUBE_R, count = 38 }: { curve: THRE
 
 
 // ------------------------------------------------------------------ in-line barbed connector on a tubing curve (Forma geometry, Blender-refined). Purely mechanical: carries no readings.
-function Fitting({ curve, u, mats }: { curve: THREE.CatmullRomCurve3; u: number; mats: Mats }) {
-  const { p, q } = useMemo(() => ({ p: curve.getPointAt(u), q: new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), curve.getTangentAt(u).normalize()) }), [curve, u]);
-  return <group position={p} quaternion={q} scale={PART_SCALE}><Glb file="connector" mats={mats} /></group>;
+const FITTINGS: { curve: 'drain' | 'toOx' | 'ret'; u: number }[] = [{ curve: 'drain', u: 0.06 }, { curve: 'drain', u: 0.5 }, { curve: 'toOx', u: 0.25 }, { curve: 'ret', u: 0.36 }, { curve: 'ret', u: 0.94 }];
+/** All in-line connectors as one instanced draw per sub-mesh (static: positions derive from the circuit curves only). */
+function Fittings({ curves, mats }: { curves: Record<'drain' | 'toOx' | 'ret', THREE.CatmullRomCurve3>; mats: Mats }) {
+  const items = useMemo(() => FITTINGS.map((f) => ({ position: curves[f.curve].getPointAt(f.u), quaternion: new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), curves[f.curve].getTangentAt(f.u).normalize()), scale: PART_SCALE })), [curves.drain, curves.toOx, curves.ret]);
+  return <GlbInstances file="connector" mats={mats} items={items} />;
 }
 
 // ------------------------------------------------------------------ clamp (clickable)
@@ -135,16 +141,16 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
   const refs = { housing: useRef<THREE.Group>(null!), top: useRef<THREE.Group>(null!), bot: useRef<THREE.Group>(null!), potT: useRef<THREE.Group>(null!), potB: useRef<THREE.Group>(null!), bundle: useRef<THREE.Group>(null!) };
   const clip = cutaway ? cut : null;
   const fibre = useMemo(() => { const m = mats.potting.clone() as THREE.MeshStandardMaterial; m.color.set('#e8d5a8'); m.roughness = 0.55; m.side = THREE.DoubleSide; if (clip) { m.clippingPlanes = [clip]; m.clipShadows = true; } return m; }, [mats, clip]);
-  const inst = useRef<THREE.InstancedMesh>(null!);
-  useMemo(() => 0, []);
+  const nFibres = FIBRES_BY_TIER[useSyncExternalStore(subscribeTier, getTier)];
+  const inst = useRef<THREE.InstancedMesh>(null!);   // individual fibres are drawn only in inspection views (cutaway / exploded); the textured oxy_core stands in otherwise (ChatGPT consult: hybrid)
   useEffect(() => { // deterministic fibre layout (not random): concentric rings of parallel hollow fibres between heat-exchanger core and shell
     const d = new THREE.Object3D(); let n = 0;
     for (let r = 0; r < FIBRE_RINGS; r++) {
-      const rad = 0.0185 + (r / (FIBRE_RINGS - 1)) * (0.0395 - 0.0185); const cnt = Math.round(FIBRES * rad / (0.0185 + 0.0395) * 2 / FIBRE_RINGS * 1.15);
-      for (let i = 0; i < cnt && n < FIBRES; i++, n++) { const a = (i / cnt) * Math.PI * 2 + r * 0.37; d.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad); d.rotation.set(0, 0, 0); d.updateMatrix(); inst.current.setMatrixAt(n, d.matrix); }
+      const rad = 0.0185 + (r / (FIBRE_RINGS - 1)) * (0.0395 - 0.0185); const cnt = Math.round(nFibres * rad / (0.0185 + 0.0395) * 2 / FIBRE_RINGS * 1.15);
+      for (let i = 0; i < cnt && n < nFibres; i++, n++) { const a = (i / cnt) * Math.PI * 2 + r * 0.37; d.position.set(Math.cos(a) * rad, 0, Math.sin(a) * rad); d.rotation.set(0, 0, 0); d.updateMatrix(); inst.current.setMatrixAt(n, d.matrix); }
     }
     inst.current.count = n; inst.current.instanceMatrix.needsUpdate = true;
-  }, []);
+  }, [nFibres]);
   useFrame(() => {
     const e = explode, L = 0.12;
     refs.housing.current.position.z = lerp(refs.housing.current.position.z, e * 0.16, L);
@@ -155,7 +161,7 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
     <Part id="oxygenator" position={pos}>
       <group ref={refs.housing}><Glb file="oxy_shell" mats={mats} clip={clip} /></group>
       <group ref={refs.bundle}>
-        <instancedMesh ref={inst} args={[undefined, undefined, FIBRES]} material={fibre} frustumCulled={false}><cylinderGeometry args={[0.00048, 0.00048, 0.178, 6, 1]} /></instancedMesh>
+        <instancedMesh ref={inst} args={[undefined, undefined, FIBRES]} material={fibre} frustumCulled={false} visible={cutaway || explode > 0.02}><cylinderGeometry args={[0.00048, 0.00048, 0.178, 6, 1]} /></instancedMesh>
         <Glb file="oxy_core" mats={mats} clip={clip} />
       </group>
       <group ref={refs.potT} position={[0, 0.0885, 0]}><Glb file="potting" mats={mats} clip={clip} /></group>
@@ -171,13 +177,13 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
   const sim = useSim();
   const tex = useMemo(() => { const c = document.createElement('canvas'); c.width = 730; c.height = 500; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, []);
   const lamps = [useRef<THREE.MeshStandardMaterial>(null!), useRef<THREE.MeshStandardMaterial>(null!), useRef<THREE.MeshStandardMaterial>(null!)];
-  const t0 = useRef(0), blink = useRef(true);
+  const t0 = useRef(0), blink = useRef(true), page = useRef<Page>('home');
   useFrame(({ clock }) => {
     const o = sim.latest, now = clock.elapsedTime;
     blink.current = Math.floor(now * 2) % 2 === 0;
     if (now - t0.current > 0.2) { // 5 Hz redraw of the display from engine outputs
       t0.current = now; const ctl = sim.engine.getInputs().controls;
-      drawScreen((tex.image as HTMLCanvasElement).getContext('2d')!, 730, 500, { ...o, time: o.time - sim.t0 }, ctl.rpm, ctl.sweepLpm, ctl.fdo2, ctl.waterTempC, blink.current, sim.paused); tex.needsUpdate = true;
+      drawScreen((tex.image as HTMLCanvasElement).getContext('2d')!, 730, 500, { ...o, time: o.time - sim.t0 }, ctl.rpm, ctl.sweepLpm, ctl.fdo2, ctl.waterTempC, blink.current, sim.paused, page.current); tex.needsUpdate = true;
     }
     const act = o.alarms.filter((a) => a.active), un = act.filter((a) => !a.acknowledged);
     const lvl = (s: string) => (un.some((a) => a.severity === s) ? (blink.current ? 3 : 0.2) : act.some((a) => a.severity === s) ? 0.8 : 0.03);
@@ -198,13 +204,13 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
         <Glb file="screen_frame" mats={mats} />
         <mesh position={[0, 0, 0.0155]} onClick={(e) => {
           e.stopPropagation(); if (!e.uv) return;
-          const act = touchHit(e.uv.x * 730, (1 - e.uv.y) * 500); if (!act) return;
-          const c = sim.engine.getInputs().controls;
-          if (act === 'rpm-' || act === 'rpm+') sim.setControls({ rpm: clamp(c.rpm + (act === 'rpm+' ? 100 : -100), 0, 5000) });
-          else if (act === 'sweep-' || act === 'sweep+') sim.setControls({ sweepLpm: clamp(Math.round((c.sweepLpm + (act === 'sweep+' ? 0.5 : -0.5)) * 10) / 10, 0, 15) });
-          else sim.acknowledge();
+          // touch devices: a tap from far away only frames the console (buttons are small at that distance); the next tap presses
+          if (COARSE_POINTER && e.distance > 1.0) { setView({ camera: 'console', selected: 'touchscreen' }); return; }
+          const act = touchHit(e.uv.x * 730, (1 - e.uv.y) * 500, page.current); if (!act) return;
+          if (act.startsWith('page-')) { page.current = act.slice(5) as Page; return; }
+          applyTouchAction({ getControls: () => sim.engine.getInputs().controls, setControls: (c) => sim.setControls(c), acknowledge: () => sim.acknowledge() }, act);
         }}
-          onPointerMove={(e) => { document.body.style.cursor = e.uv && touchHit(e.uv.x * 730, (1 - e.uv.y) * 500) ? 'pointer' : 'auto'; }}
+          onPointerMove={(e) => { document.body.style.cursor = e.uv && touchHit(e.uv.x * 730, (1 - e.uv.y) * 500, page.current) ? 'pointer' : 'auto'; }}
           onPointerOut={() => { document.body.style.cursor = 'auto'; }}><planeGeometry args={[0.385, 0.2634]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
       </Part>
       <Knob id="rpm-knob" position={[-0.06, -0.185, 0.15]} value={ctl.rpm} min={0} max={5000} sens={14} mats={mats} scale={1.15} onChange={(v) => sim.setControls({ rpm: Math.round(v / 10) * 10 })} label="PUMP SPEED" />
@@ -286,8 +292,11 @@ export function Machine() {
   );
   const alignY = (t: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), t.clone().normalize());
   const blood = (lines: Array<'pre' | 'post'>) => () => { const o = sim.latest; const s = lines[0] === 'pre' ? o.preOx.so2 : o.postOx.so2; return s ?? 0.7; };
+  const root = useRef<THREE.Group>(null!);
+  const focusId = v.focus ? v.selected : null;
+  useEffect(() => { applyFocus(root.current, focusId); }, [focusId, v.look, v.cutaway, ex > 0]);
   return (
-    <group>
+    <group ref={root}>
       <Part id="trolley"><Glb file="trolley" mats={mats} /></Part>
       <Console pos={[-0.35, 1.3, -0.06]} mats={mats} />
       <PumpHead pos={pumpPos} mats={mats} explode={ex} cut={cutPump} cutaway={v.cutaway} />
@@ -296,7 +305,7 @@ export function Machine() {
       <HeaterCooler pos={[0.75, 0.43, 0.0]} mats={mats} />
       <Vessel pos={[1.07, 0.96, 0.0]} mats={mats} />
       {/* circuit */}
-      <Part id="tubing"><Line curve={drain} so2Of={blood(['pre'])} mats={mats} /><Line curve={toOx} so2Of={blood(['pre'])} mats={mats} /><Line curve={ret} so2Of={blood(['post'])} mats={mats} /><Fitting curve={drain} u={0.06} mats={mats} /><Fitting curve={drain} u={0.5} mats={mats} /><Fitting curve={toOx} u={0.25} mats={mats} /><Fitting curve={ret} u={0.36} mats={mats} /><Fitting curve={ret} u={0.94} mats={mats} /></Part>
+      <Part id="tubing"><Line curve={drain} so2Of={blood(['pre'])} mats={mats} /><Line curve={toOx} so2Of={blood(['pre'])} mats={mats} /><Line curve={ret} so2Of={blood(['post'])} mats={mats} /><Fittings curves={{ drain, toOx, ret }} mats={mats} /></Part>
       {/* cannulae into the vessel (authored with side holes; drainage cannula longer and wider) */}
       <Part id="drain-cannula" position={[0.9, 1.06, 0.0]} rotation={[0, 0, -Math.PI / 2]}><Glb file="cannula_drain" mats={mats} /></Part>
       <Part id="return-cannula" position={[0.9, 0.86, 0.0]} rotation={[0, 0, -Math.PI / 2]}><Glb file="cannula_return" mats={mats} /></Part>

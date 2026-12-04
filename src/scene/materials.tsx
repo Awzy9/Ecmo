@@ -8,8 +8,21 @@ import { useView } from '../sim/context.tsx';
 function applyLook(m: Record<string, THREE.Material>, look: string) {
   const c = conceptFor(look);
   for (const mt of Object.values(m) as any[]) { const b = mt.userData.base; if (!b) continue; if (b.color) mt.color.copy(b.color); mt.roughness = b.roughness; if ('clearcoat' in mt) mt.clearcoat = b.clearcoat; mt.opacity = b.opacity; }
+  liveMats = m; liveLook = look;
   for (const [k, o] of Object.entries(c.mats)) { const mt = (m as any)[k]; if (!mt || !o) continue; if (o.color) mt.color.set(o.color); if (o.roughness !== undefined) mt.roughness = o.roughness; if (o.clearcoat !== undefined && 'clearcoat' in mt) mt.clearcoat = o.clearcoat; if (o.opacity !== undefined) mt.opacity = o.opacity; }
+  applyTransmission(m);
 }
+/** Efficient tier: transmissive materials force an extra scene pass in three.js, so fall back to plain alpha blending (rendering cost only). */
+const TRANSMISSIVE: Record<string, number> = { clear: 0.22, clearDense: 0.3, tubing: 0.26, cannula: 0.85 };
+let noTransmission = false, liveMats: Record<string, THREE.Material> | null = null, liveLook = 'a';
+function applyTransmission(m: Record<string, THREE.Material>) {
+  for (const [k, op] of Object.entries(TRANSMISSIVE)) {
+    const mt = (m as any)[k]; if (!mt) continue; const base = mt.userData.base?.transmission ?? 0;
+    const want = noTransmission ? 0 : base; if (mt.transmission !== want) { mt.transmission = want; mt.needsUpdate = true; }
+    if (noTransmission) mt.opacity = Math.min(mt.opacity, op);
+  }
+}
+export function setTransmissionEnabled(on: boolean) { if (noTransmission === !on) return; noTransmission = !on; if (liveMats) { applyLook(liveMats, liveLook); } }
 export function useMaterials() {
   const look = useView().look;
   const mats = useMemo(() => {
@@ -40,7 +53,7 @@ export function useMaterials() {
       hole: new THREE.MeshStandardMaterial({ color: '#1a1214', roughness: 0.9 }),
       led: new THREE.MeshStandardMaterial({ color: '#111', emissive: '#20ff80', emissiveIntensity: 0.4, roughness: 0.4 }),
     };
-    for (const mt of Object.values(m) as any[]) mt.userData.base = { color: mt.color?.clone(), roughness: mt.roughness, clearcoat: mt.clearcoat, opacity: mt.opacity };
+    for (const mt of Object.values(m) as any[]) mt.userData.base = { color: mt.color?.clone(), roughness: mt.roughness, clearcoat: mt.clearcoat, opacity: mt.opacity, transmission: mt.transmission };
     return m;
   }, []);
   useMemo(() => applyLook(mats as any, look), [mats, look]);
