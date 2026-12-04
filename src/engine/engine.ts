@@ -304,6 +304,16 @@ export class TransparentEngine implements PhysiologyEngine {
     return { ccO2: cap.cO2, ccCO2: cap.cCO2, jO2: ox?.o2Transfer ?? 0, jCO2: ox?.co2Removal ?? 0, ox, tOut };
   }
 
+  /** Blood gas partial pressures along the membrane model: contents after each slice from the solver's own per-slice transfers (EQ-62). */
+  private oxProfile(ox: OxResult, cO2: number, cCO2: number, tOut: number, q: number) {
+    const P = this.bloodParams(tOut), q10 = q * 10, po2: number[] = [], pco2: number[] = []; let g: { po2: number; pco2: number } | undefined;
+    for (let j = 0; j <= ox.sliceO2!.length; j++) {
+      if (j > 0) { cO2 += ox.sliceO2![j - 1] / q10; cCO2 -= ox.sliceCO2![j - 1] / q10; }
+      const st = gasStateFromContents(Math.max(cO2, 0), Math.max(cCO2, 0), P, g); g = { po2: st.po2, pco2: st.pco2 }; po2.push(st.po2); pco2.push(st.pco2);
+    }
+    return { po2, pco2 };
+  }
+
   private rk4(h: number, forc: Forc) {
     const y = this.y;
     const k1 = new Float64Array(N_STATE), k2 = new Float64Array(N_STATE), k3 = new Float64Array(N_STATE), k4 = new Float64Array(N_STATE), tmp = new Float64Array(N_STATE);
@@ -413,6 +423,7 @@ export class TransparentEngine implements PhysiologyEngine {
       recirculationEffective: recircHonest, recirculationFick: rFick,
       preOx: this.reading(pre, tb), postOx: this.reading(post, tOut), bloodTempPre: tb, bloodTempPost: tOut,
       o2TransferMlMin: flowing ? (forc?.jO2 ?? 0) : 0, co2RemovalMlMin: flowing ? (forc?.jCO2 ?? 0) : 0, sweepExhaustPco2: flowing ? forc?.ox?.exhaustPco2 ?? null : null,
+      oxProfile: flowing && forc?.ox?.sliceO2 ? this.oxProfile(forc.ox, y[S.preO2], y[S.preCO2], tOut, ctx.qp) : null,
       sensed,
       arterial: this.reading(art, tb), venous: this.reading(ven, tb), pulmonaryArtery: this.reading(pa, tb),
       cardiacOutputLpm: ctx.hemo.co, mapMmHg: ctx.hemo.map, cvpMmHg: ctx.hemo.pra, svrDyn: lab.svrDyn,

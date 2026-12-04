@@ -13,6 +13,7 @@ export interface OxResult {
   co2Removal: number;   // mL/min STPD out of blood (+)
   exhaustPco2: number | null; exhaustFo2: number | null;
   outState: GasState;
+  sliceO2?: number[]; sliceCO2?: number[]; // per-slice transfer (mL/min STPD), blood flowing through the N slices in series: used for the blood gas profile along the membrane
   gasO2Balance: number; gasCO2Balance: number; // gas-side bookkeeping residuals (mL/min) for test G6
 }
 /** ATPD (24 °C, dry) → STPD conversion for sweep gas flow set at ambient (EQ-60). */
@@ -99,6 +100,7 @@ export function solveOxygenator(inlet: OxInlet, s: OxSettings): OxResult {
   return {
     cO2out: cO2, cCO2out: cCO2, o2Transfer: totO2, co2Removal: totCO2,
     exhaustPco2: exhaustFco2 * pw, exhaustFo2, outState: outSt,
+    sliceO2: tO2.slice(), sliceCO2: tCO2.slice(),
     gasO2Balance: (vgIn * fo2in - exhaustFo2 * vOut) - totO2, gasCO2Balance: (exhaustFco2 * vOut - vgIn * fco2In) - totCO2,
   };
 }

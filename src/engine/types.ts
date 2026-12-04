@@ -74,6 +74,8 @@ export interface EngineOutputs {
   recirculationEffective: number; recirculationFick: N;
   preOx: BloodReading; postOx: BloodReading; bloodTempPre: number; bloodTempPost: number;
   o2TransferMlMin: number; co2RemovalMlMin: number; sweepExhaustPco2: N;
+  /** Blood PO2/PCO2 (mmHg) at the inlet and after each of the membrane model's slices (N+1 points), from the same solve as the transfer values; null when no blood flows. A property of the slice model, not of real fibre geometry. */
+  oxProfile: { po2: number[]; pco2: number[] } | null;
   // sensed (what the console displays; differs from true only under sensor faults)
   sensed: { flowLpm: number; drainagePressure: number; preOxPressure: number; postOxPressure: number; oxygenatorDp: number };
   // patient
