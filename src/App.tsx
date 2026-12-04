@@ -6,7 +6,7 @@ import { Graphs } from './ui/Graphs.tsx';
 import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
 import { getView } from './sim/context.tsx';
-import { fmt } from './format.ts';
+import { declutterLabels } from './scene/labelDeclutter.ts';
 
 /** Keyboard path for every machine control: [ / ] choose a control, ↑/→ and ↓/← adjust (Shift = fine), Space/Enter toggles a clamp, A acknowledges alarms, Esc clears. */
 function useMachineKeyboard(sim: SimController) {
@@ -110,6 +110,7 @@ export function App() {
     const q = new URLSearchParams(location.search); const cam = q.get('cam');
     setView({ ...(cam ? { camera: cam } : {}), explode: q.get('explode') === '1', cutaway: q.get('cutaway') === '1', selected: q.get('select') });
   }, []);
+  useEffect(() => { const id = window.setInterval(() => declutterLabels(), 300); return () => window.clearInterval(id); }, []); // labels never stack on each other (presentation only)
   useEffect(() => { sim.start(); if (import.meta.env.DEV) (window as any).__ecmo = { ...((window as any).__ecmo ?? {}), sim, ready: (window as any).__ecmo?.ready ?? false }; return () => sim.stop(); }, [sim]);
   return (
     <SimCtx.Provider value={sim}>

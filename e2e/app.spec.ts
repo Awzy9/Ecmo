@@ -213,3 +213,17 @@ test('E17 the before/after comparison runs in a worker: the page keeps painting 
   const during = await page.evaluate(() => { (window as any).__stop = true; return (window as any).__gap; });
   expect(during, `longest frame gap while computing ${during.toFixed(0)} ms (idle ${idle.toFixed(0)} ms)`).toBeLessThan(Math.max(1000, idle * 4));
 });
+
+test('E18 labels never overlap: with labels on, no two visible tags intersect (desktop and phone)', async ({ page }) => {
+  for (const [w, h] of [[1366, 768], [390, 844]] as const) {
+    await open(page, { w, h });
+    await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Labels'); if (b && !b.className.includes('on')) (b as HTMLButtonElement).click(); });
+    if (w < 700) await page.locator('.phone-tools .view-select').selectOption('labels').catch(() => undefined);
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('.tag').length), { timeout: 15000 }).toBeGreaterThan(2);
+    await expect.poll(() => page.evaluate(() => {
+      const r = [...document.querySelectorAll<HTMLElement>('.tag')].filter((e) => e.style.visibility !== 'hidden').map((e) => e.getBoundingClientRect());
+      for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right && r[i].right > r[j].left && r[i].top < r[j].bottom && r[i].bottom > r[j].top) return 1;
+      return 0;
+    }), { timeout: 15000 }).toBe(0);
+  }
+});

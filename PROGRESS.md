@@ -152,4 +152,5 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - Large live KPI cards (flow, rpm, P1, P2, ΔP, post-ox PO₂) from engine-sensed values; peek shows three.
 - Selecting a component opens Inspect and raises the drawer from peek.
 - Operate mode (hides drawer and nav; a compact educational disclaimer stays visible).
-- Not yet: real-device test, label de-overlap beyond the existing default-off toggle, ChatGPT review of mockups.
+- Label de-overlap: `src/scene/labelDeclutter.ts` hides lower-priority overlapping labels (live values win), checked by E18.
+- Not yet: real-device test, ChatGPT review of mockups.
