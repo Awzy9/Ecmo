@@ -167,11 +167,18 @@ describe('H  Schmidt 2013 published cohort', () => {
   });
   it('H5/H7 flow-reduction protocol (mean patient)', () => {
     const mean = { ht: 172, wt: 85, hb: 8.0, qs: 0.77, ci: 3.3, sa: 0, ca: 0, cv: 0 };
-    const hi = patient(mean, null, 5.8), lo = patient(mean, null, 2.4);
-    inRange({ id: 'H5a', title: 'PaO₂ at full flow (5.8 L/min) vs published 88 ± 24 mmHg', cls: 'EXPERIMENT', unit: 'mmHg', source: 'Schmidt 2013 abstract', known: false }, hi.arterial.po2!, [64, 112], undefined, 88);
-    inRange({ id: 'H5b', title: 'PaO₂ at 2.4 L/min (−40 %) vs published 45 ± 9 mmHg', cls: 'EXPERIMENT', unit: 'mmHg', source: 'Schmidt 2013 abstract' }, lo.arterial.po2!, [36, 54], undefined, 45);
-    const ok = P.every((p) => { const o = patient(p, 0.65); return o.arterial.so2! > 0.9; });
-    bool({ id: 'H7', title: 'ECMO flow/CO = 65 %: SaO₂ > 90 % in all 10 instantiated patients', cls: 'EXPERIMENT', unit: '', source: 'Schmidt 2013 conclusion (flow/CO > 60 % → adequate oxygenation)' }, ok);
+    // Recirculation fraction is NOT reported in the published cohort. Nominal value 0.10 is fixed (not tuned); a sensitivity band 0.10–0.35 is reported.
+    const rec = (r: number, f: number) => { const bs = Math.sqrt((mean.ht * mean.wt) / 3600), co = mean.ci * bs, vo2 = 130 * bs; const lab = { cardiacOutputLpm: co, shunt: mean.qs, hb: mean.hb, vo2, vco2: 0.8 * vo2, fio2: 0.5, minuteVentilationLpm: 4, deadSpaceFraction: 0.6, lungFunction: 0.5, recirculation: r }; return steady(lab, { rpm: rpmForFlow(lab, f), sweepLpm: 6, fdo2: 1 }).o.arterial.po2!; };
+    const rs = [0.1, 0.15, 0.2, 0.25, 0.3, 0.35], hiS = rs.map((r) => rec(r, 5.8)), loS = rs.map((r) => rec(r, 2.4));
+    addSeries({ id: 'fig-h5', title: 'Schmidt mean patient: model PaO₂ vs assumed recirculation fraction (published: 88 at 5.8 L/min, 45 at 2.4 L/min)', xLabel: 'recirculation fraction', yLabel: 'PaO₂ (mmHg)', lines: [{ name: 'model, 5.8 L/min', x: rs, y: hiS }, { name: 'model, 2.4 L/min', x: rs, y: loS }, { name: 'published 5.8', x: [0.1, 0.35], y: [88, 88] }, { name: 'published 2.4', x: [0.1, 0.35], y: [45, 45] }] });
+    const noteH5 = 'KNOWN MISMATCH at the nominal recirculation 0.10. PaO₂ on the flat part of the O₂–Hb curve is hypersensitive to recirculation, which the publication does not report; see sensitivity figure fig-h5. Not tuned.';
+    inRange({ id: 'H5a', title: 'PaO₂ at full flow (5.8 L/min), nominal recirculation 0.10, vs published 88 ± 24 mmHg', cls: 'EXPERIMENT', unit: 'mmHg', source: 'Schmidt 2013 abstract', known: true, note: noteH5 }, hiS[0], [64, 112], undefined, 88);
+    inRange({ id: 'H5b', title: 'PaO₂ at 2.4 L/min (−40 %), nominal recirculation 0.10, vs published 45 ± 9 mmHg', cls: 'EXPERIMENT', unit: 'mmHg', source: 'Schmidt 2013 abstract', known: true, note: noteH5 }, loS[0], [36, 54], undefined, 45);
+    bool({ id: 'H5c', title: `Published full-flow PaO₂ (88) lies inside the model range over recirculation 0.10–0.35 (${Math.min(...hiS).toFixed(0)}–${Math.max(...hiS).toFixed(0)} mmHg)`, cls: 'QUALITATIVE', unit: '', source: 'Schmidt 2013; consistency check only (recirculation unreported)' }, Math.min(...hiS) <= 88 && Math.max(...hiS) >= 88);
+    bool({ id: 'H5d', title: `PaO₂ falls with ECMO flow reduction 5.8 → 2.4 L/min at every recirculation (full ${hiS.map((x) => x.toFixed(0)).join('/')} vs low ${loS.map((x) => x.toFixed(0)).join('/')})`, cls: 'QUALITATIVE', unit: '', source: 'Schmidt 2013' }, hiS.every((v, i) => v > loS[i]));
+    const sa65 = P.map((p) => 100 * patient(p, 0.65).arterial.so2!);
+    addSeries({ id: 'fig-h7', title: 'Model SaO₂ at ECMO flow = 65 % of CO (nominal recirculation 0.10), 10 instantiated cohort patients', xLabel: 'patient #', yLabel: 'SaO₂ (%)', lines: [{ name: 'model', x: sa65.map((_, i) => i + 1), y: sa65, style: 'points' }, { name: '90 % threshold', x: [1, 10], y: [90, 90] }] });
+    bool({ id: 'H7', title: `ECMO flow/CO = 65 %: SaO₂ > 90 % in all 10 instantiated patients (${sa65.filter((x) => x > 90).length}/10; lowest ${Math.min(...sa65).toFixed(1)} % [Hb 6.8, shunt 1.0])`, cls: 'EXPERIMENT', unit: '', source: 'Schmidt 2013 conclusion (flow/CO > 60 % → adequate oxygenation)', known: true, note: 'KNOWN MISMATCH for 1 of 10 patients at nominal recirculation 0.10; the publication reports a group-level statement, not patient-level SaO₂ at 65 %. Not tuned.' }, sa65.every((x) => x > 90), `lowest ${Math.min(...sa65).toFixed(1)} %`);
   });
 });
 

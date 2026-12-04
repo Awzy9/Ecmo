@@ -1,30 +1,187 @@
 {
  "results": [
   {
-   "id": "D8a",
-   "title": "Content agreement, worst of 12 points (CaO₂, CvO₂, CaCO₂, CvCO₂): dynamic vs reference",
-   "cls": "INDEPENDENT-MODEL",
+   "id": "H5a",
+   "title": "PaO₂ at full flow (5.8 L/min), nominal recirculation 0.10, vs published 88 ± 24 mmHg",
+   "cls": "EXPERIMENT",
+   "unit": "mmHg",
+   "source": "Schmidt 2013 abstract",
+   "known": true,
+   "note": "KNOWN MISMATCH at the nominal recirculation 0.10. PaO₂ on the flat part of the O₂–Hb curve is hypersensitive to recirculation, which the publication does not report; see sensitivity figure fig-h5. Not tuned.",
+   "expected": "64 … 112",
+   "actual": "249.39",
+   "errPct": 183.40313696713866,
+   "tol": "range",
+   "pass": false
+  },
+  {
+   "id": "H5b",
+   "title": "PaO₂ at 2.4 L/min (−40 %), nominal recirculation 0.10, vs published 45 ± 9 mmHg",
+   "cls": "EXPERIMENT",
+   "unit": "mmHg",
+   "source": "Schmidt 2013 abstract",
+   "known": true,
+   "note": "KNOWN MISMATCH at the nominal recirculation 0.10. PaO₂ on the flat part of the O₂–Hb curve is hypersensitive to recirculation, which the publication does not report; see sensitivity figure fig-h5. Not tuned.",
+   "expected": "36 … 54",
+   "actual": "33.517",
+   "errPct": -25.518083044286424,
+   "tol": "range",
+   "pass": false
+  },
+  {
+   "id": "H5c",
+   "title": "Published full-flow PaO₂ (88) lies inside the model range over recirculation 0.10–0.35 (61–249 mmHg)",
+   "cls": "QUALITATIVE",
    "unit": "",
-   "source": "Riley & Cournand 1949 three-compartment formulation as in Joyce 2018 (reference.ts)",
-   "note": "Native-lung points only. ECMO points are NOT compared: reference oxygenator would share the engine's ideal-exchanger algorithm (not independent). OPEN item.",
-   "expected": "0",
-   "actual": "1.990e-3",
+   "source": "Schmidt 2013; consistency check only (recirculation unreported)",
+   "expected": "true",
+   "actual": "true",
    "errPct": null,
-   "tol": "±1 % relative",
+   "tol": "boolean",
    "pass": true
   },
   {
-   "id": "D8b",
-   "title": "Alveolar PCO₂ agreement, worst of 12 points",
-   "cls": "INDEPENDENT-MODEL",
-   "unit": "mmHg",
-   "source": "reference.ts",
-   "expected": "0",
-   "actual": "0.40893",
+   "id": "H5d",
+   "title": "PaO₂ falls with ECMO flow reduction 5.8 → 2.4 L/min at every recirculation (full 249/190/134/95/73/61 vs low 34/32/31/30/29/28)",
+   "cls": "QUALITATIVE",
+   "unit": "",
+   "source": "Schmidt 2013",
+   "expected": "true",
+   "actual": "true",
    "errPct": null,
-   "tol": "±0.5 mmHg",
+   "tol": "boolean",
    "pass": true
+  },
+  {
+   "id": "H7",
+   "title": "ECMO flow/CO = 65 %: SaO₂ > 90 % in all 10 instantiated patients (9/10; lowest 87.8 % [Hb 6.8, shunt 1.0])",
+   "cls": "EXPERIMENT",
+   "unit": "",
+   "source": "Schmidt 2013 conclusion (flow/CO > 60 % → adequate oxygenation)",
+   "known": true,
+   "note": "KNOWN MISMATCH for 1 of 10 patients at nominal recirculation 0.10; the publication reports a group-level statement, not patient-level SaO₂ at 65 %. Not tuned.",
+   "expected": "true",
+   "actual": "false lowest 87.8 %",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": false
   }
  ],
- "series": []
+ "series": [
+  {
+   "id": "fig-h5",
+   "title": "Schmidt mean patient: model PaO₂ vs assumed recirculation fraction (published: 88 at 5.8 L/min, 45 at 2.4 L/min)",
+   "xLabel": "recirculation fraction",
+   "yLabel": "PaO₂ (mmHg)",
+   "lines": [
+    {
+     "name": "model, 5.8 L/min",
+     "x": [
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35
+     ],
+     "y": [
+      249.39476053108203,
+      190.2015829271385,
+      134.18813737530326,
+      94.76738323196368,
+      73.49743756579988,
+      61.352083740196356
+     ]
+    },
+    {
+     "name": "model, 2.4 L/min",
+     "x": [
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35
+     ],
+     "y": [
+      33.51686263007111,
+      32.25596089294159,
+      31.0420873283182,
+      29.86685715571354,
+      28.72284568289119,
+      27.601934826596196
+     ]
+    },
+    {
+     "name": "published 5.8",
+     "x": [
+      0.1,
+      0.35
+     ],
+     "y": [
+      88,
+      88
+     ]
+    },
+    {
+     "name": "published 2.4",
+     "x": [
+      0.1,
+      0.35
+     ],
+     "y": [
+      45,
+      45
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-h7",
+   "title": "Model SaO₂ at ECMO flow = 65 % of CO (nominal recirculation 0.10), 10 instantiated cohort patients",
+   "xLabel": "patient #",
+   "yLabel": "SaO₂ (%)",
+   "lines": [
+    {
+     "name": "model",
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "y": [
+      94.39934713337477,
+      98.82336615507774,
+      96.16858923126004,
+      94.02607497639481,
+      94.89125467319982,
+      92.13138414654071,
+      99.27449782773543,
+      95.65664487331918,
+      96.3564611202249,
+      87.7727259103048
+     ],
+     "style": "points"
+    },
+    {
+     "name": "90 % threshold",
+     "x": [
+      1,
+      10
+     ],
+     "y": [
+      90,
+      90
+     ]
+    }
+   ]
+  }
+ ]
 }
