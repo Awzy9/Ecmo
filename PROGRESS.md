@@ -154,3 +154,6 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 - Operate mode (hides drawer and nav; a compact educational disclaimer stays visible).
 - Label de-overlap: `src/scene/labelDeclutter.ts` hides lower-priority overlapping labels (live values win), checked by E18.
 - Not yet: real-device test, ChatGPT review of mockups.
+
+## ChatGPT visual review of the mobile concepts (applied)
+Review (concept B best base, borrow A's KPI cards and C's simple operate sheet; labels and top chrome were the weak spots). Applied: drawer starts at peek so the machine is the hero; two primary KPI cards (flow, pump speed) larger with four secondary; at most 4 labels visible on phones; labels higher contrast; slimmer banner. Dark-chrome/operate-framing ideas from B and gauges from C are not implemented. Review is advisory; no claim of clinical validation.

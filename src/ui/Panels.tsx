@@ -34,10 +34,10 @@ const KV = ({ rows }: { rows: [string, string][] }) => <div className="kv">{rows
 function KpiCards({ all }: { all?: boolean }) {
   const sim = useSim(); useSimVersion(); const o = sim.latest, s = o.sensed;
   const cards: [string, string, string][] = [
-    ['Blood flow', fmt(s.flowLpm, 2), 'L/min'], ['Pump speed', fmt(o.rpmActual, 0), 'rpm'], ['P2 pre-oxygenator', fmt(s.preOxPressure, 0), 'mmHg'],
-    ['P1 drainage', fmt(s.drainagePressure, 0), 'mmHg'], ['Oxygenator ΔP', fmt(s.oxygenatorDp, 1), 'mmHg'], ['Post-ox PO₂', fmt(o.postOx.po2, 0), 'mmHg'],
+    ['Blood flow', fmt(s.flowLpm, 2), 'L/min'], ['Pump speed', fmt(o.rpmActual, 0), 'rpm'], ['P2 pre-ox', fmt(s.preOxPressure, 0), 'mmHg'],
+    ['P1 drain', fmt(s.drainagePressure, 0), 'mmHg'], ['Oxy ΔP', fmt(s.oxygenatorDp, 1), 'mmHg'], ['Post-ox PO₂', fmt(o.postOx.po2, 0), 'mmHg'],
   ];
-  return <div className="kpi-grid" aria-label="Key live measurements">{(all ? cards : cards.slice(0, 3)).map(([l, v, u]) => <div className="kpi" key={l}><span>{l}</span><strong>{v}<small> {u}</small></strong></div>)}</div>;
+  return <div className="kpi-grid" aria-label="Key live measurements">{(all ? cards : cards.slice(0, 2)).map(([l, v, u]) => <div className="kpi" key={l}><span>{l}</span><strong>{v}<small> {u}</small></strong></div>)}</div>;
 }
 function PeekCards() { return <div className="side-body peek"><KpiCards /></div>; }
 
@@ -323,7 +323,7 @@ function DrawerHandle({ dvh, setDvh, snap, setSnap }: { dvh: number; setDvh: (n:
 
 export function SidePanel() {
   const phone = usePhone();
-  const [snap, setSnapState] = useState<DrawerSnap>('half'); const [dvh, setDvh] = useState(SNAP_DVH.half);
+  const [snap, setSnapState] = useState<DrawerSnap>('peek'); const [dvh, setDvh] = useState(SNAP_DVH.peek);
   const setSnap = (s: DrawerSnap) => { setSnapState(s); setDvh(SNAP_DVH[s]); };
   const [tab, setTab] = useState<TabId>('machine'); const v = useView();
   useEffect(() => { // the drawer height is shared with the grid (the stage fills the rest); cleared off-phone

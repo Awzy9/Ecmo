@@ -94,6 +94,11 @@ body{margin:0}
   .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:8px 10px;min-width:0;display:flex;flex-direction:column;gap:3px;font-variant-numeric:tabular-nums}
   .kpi>span{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi strong{font-size:22px;line-height:1.1;color:#f0faf8;white-space:nowrap}.kpi small{font-size:10.5px;font-weight:400;color:var(--mut)}
   .app.operate .side,.app.operate .bottom-nav{display:none}
+  .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi{grid-column:span 1}.kpi:nth-child(-n+2){grid-column:span 2}.kpi:nth-child(-n+2) strong{font-size:30px}.kpi:nth-child(n+3) strong{font-size:17px}
+  .kpi>span{font-size:11px;color:#bccdd6}
+  .tag{font-size:12px;background:rgba(4,8,12,.9);color:#e3f2fb}
+  .banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:4px 10px}.mobile-brand{margin:0;font-size:15px}.banner .b-short{flex:1;min-width:0}
+  .phone-tools .sel,.phone-tools .btn{min-height:44px;font-size:13px}
   .tab{min-height:44px;padding:5px 2px;font-size:11px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .drawer-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut);flex-shrink:0}
   .drawer-heading>span{flex:1;min-width:0}.drawer-more{width:auto;max-width:88px;min-height:44px;font-size:12px}.drawer-toggle{min-height:44px;font-size:12px;padding:4px 8px}
