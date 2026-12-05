@@ -11,7 +11,7 @@ All 3D assets are generated procedurally in code at run time (`src/scene/*.tsx`)
 | Centrifugal pump head | procedural | clear housing, axial inlet, tangential outlet, 6-vane impeller, magnet rotor, base | impeller/rotor angle ← rpmActual × 1/40 (visual slow-motion; linear in RPM) |
 | Membrane oxygenator | procedural | clear housing, fibre bundle (textured), heat-exchanger core, potting, caps, gas/water ports | exploded + cutaway views; none other |
 | Gas blender, flowmeter | procedural | housing, 2 knobs, glass tube, float | float height ← sweep (0 if interrupted) |
-| Heater–cooler, hoses | procedural | box, display, knob, two hoses | hose colour ← water set-point |
+| Heater–cooler, hoses | Blender enclosure and Three.js hose curves | moulded housing, rotary control, coupled water lines, setpoint display | display and hose colour ← configured water setpoint |
 | Tubing (drain, pump→oxygenator, return) | TubeGeometry on Catmull-Rom curves | clear PVC outer + blood inner + 38 particles | colour ← pre/post-oxygenator SO₂; particle speed ← flowLpm (0.07 curve/s per L/min, reverses with flow) |
 | Pressure sensors P1–P3, flow probe, bubble detector | procedural | housings, ports, labels | live sensed values; LED ← bubble alarm |
 | Clamps (2) | procedural | jaw + handle | state ← control; click toggles |
@@ -108,3 +108,10 @@ The pump cutaway sections the clear cover and retains the complete impeller. The
 - `blender_unit.glb` adds a graphite control panel, FdO₂ and sweep legends, metal knob surrounds and hex fittings around the existing connector centres. The panel and fittings are original Blender geometry with assumed dimensions.
 - `flowmeter_frame.glb` adds end ferrules, side guards and a raised scale strip. The unnumbered graduations span the existing illustrative linear float travel. The tapered transparent tube and live float are assembled in `Machine.tsx`.
 - Regenerate both GLBs with `blender -b --python-exit-code 1 -P tools/blender/build_assets.py -- blender_unit flowmeter_frame`.
+
+### Heater–cooler and water loop
+
+- `heater.glb` is an original docked enclosure with a graphite control fascia, rotary collar, raised teal top trim, service door and rear slats. The heater and knob retain their mounting positions. Dimensions are assumptions for the fictional workstation.
+- The paired couplings mate to the 17 mm OD illustrative water hoses in `src/scene/thermalCircuit.ts`. Both hoses seat along the heater and Forma oxygenator fitting axes. The hose bends clear the blood path and the hoses are hidden while the oxygenator is exploded.
+- The face displays the configured water setpoint from the simulator. The hose colours encode that setpoint on a muted blue-to-amber scale.
+- Regenerate the heater GLB with `blender -b --python-exit-code 1 -P tools/blender/build_assets.py -- heater`.

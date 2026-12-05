@@ -82,7 +82,7 @@ describe('A  part interface contract (Phase 3)', () => {
     circuit_organizer: [0.5365, 0.1535, 0.4955], console_fascia: [0.458, 0.155, 0.0255],
     blender_unit: [0.344, 0.204, 0.198], bubble_detector: [0.036, 0.1029, 0.0893], cannula_drain: [0.0264, 0.23, 0.0264], cannula_return: [0.0217, 0.23, 0.0217],
     clamp_body: [0.058, 0.033, 0.034], clamp_handle: [0.066, 0.02, 0.018], connector: [0.0224, 0.058, 0.0224], console_body: [0.6149, 0.578, 0.369],
-    flowmeter_frame: [0.061, 0.188, 0.037], flow_probe: [0.1048, 0.0855, 0.0638], heater: [0.3, 0.263, 0.327], impeller: [0.091, 0.027, 0.091], knob: [0.0938, 0.0469, 0.0938],
+    flowmeter_frame: [0.061, 0.188, 0.037], flow_probe: [0.1048, 0.0855, 0.0638], heater: [0.3, 0.2665, 0.3395], impeller: [0.091, 0.027, 0.091], knob: [0.0938, 0.0469, 0.0938],
     oxy_cap_bottom: [0.11, 0.0445, 0.137], oxy_cap_top: [0.11, 0.0445, 0.137], oxy_core: [0.035, 0.2, 0.035], oxy_shell: [0.1257, 0.2, 0.0984], potting: [0.081, 0.014, 0.081],
     pump_base: [0.1486, 0.05, 0.1486], pump_cover: [0.118, 0.063, 0.1461], screen_frame: [0.43, 0.3, 0.039], transducer: [0.0312, 0.101, 0.0869], trolley: [1.715, 1.395, 0.6065],
   };

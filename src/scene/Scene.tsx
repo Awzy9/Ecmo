@@ -23,7 +23,7 @@ export const CAMERAS: Record<string, { label: string; pos: Coordinates; target: 
   patient: { label: 'Access / vein', pos: [1.0, 1.0, 1.0], target: [1.07, 0.96, 0] },
   sensors: { label: 'Sensors', pos: [1.0, 1.28, 0.62], target: [0.72, 1.2, 0.1] },
   blender: { label: 'Gas blender', pos: [-0.2, 0.85, 0.75], target: [-0.35, 0.73, 0.04] },
-  heater: { label: 'Heater–cooler', pos: [0.81, 0.55, 0.71], target: [0.75, 0.43, 0.08] },
+  heater: { label: 'Heater–cooler', pos: [0.94, 0.68, 0.73], target: [0.75, 0.47, 0.075] },
 };
 
 /** ?stats=1: measured render cost (draw calls, triangles, textures, frame time). Written to window.__renderStats for the QA scripts. */

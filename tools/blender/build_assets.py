@@ -331,12 +331,36 @@ def flowmeter_frame():
     return [join(pieces, 'flowmeter_frame')]
 
 def heater():
-    W, D, H = 0.3, 0.32, 0.22
-    o = [rbox('body', (W, D, H), 'body', (0, 0, 0), 0.016, 5), rbox('top', (W - 0.04, D - 0.04, 0.012), 'body_dark', (0, 0, H / 2), 0.004, 2), rbox('panel', (W - 0.05, 0.006, 0.12), 'body_dark', (0, -D / 2 - 0.001, 0.02), 0.004, 2),
-         rbox('lid', (0.08, 0.1, 0.012), 'steel', (-0.06, 0.04, H / 2 + 0.006), 0.003, 2), rbox('level', (0.014, 0.004, 0.08), 'clear', (0.1, -D / 2 - 0.001, -0.05), 0.002, 1)]
-    for sx in (-0.07, 0.07): o.append(barb(f'hose{sx}', 0.0075, 0.04, 'steel', (sx, 0.0, H / 2 + 0.003), (0, 0, 0), 2))
-    for i in range(8): o.append(rbox(f'g{i}', (W - 0.08, 0.004, 0.006), 'steel_dark', (0, D / 2 + 0.001, -0.08 + i * 0.012), 0.001, 1))
-    return [join(o, 'heater')]
+    """Docked generic thermal module. The control and paired water outlets retain their axes."""
+    front = (math.pi / 2, 0, 0)
+    pieces = [
+        rbox('moulded_shell', (.3, .32, .211), 'body', (0, 0, .0045), .016, 5),
+        rbox('dock_foot', (.279, .287, .013), 'rubber', (0, .003, -.107), .005, 3),
+        rbox('panel_gasket', (.274, .009, .156), 'rubber', (0, -.157, .008), .004, 3),
+        rbox('control_panel', (.266, .012, .149), 'body_dark', (0, -.159, .008), .005, 3),
+        rbox('top_seam', (.271, .279, .012), 'accent', (0, .004, .107), .005, 3),
+        rbox('water_manifold', (.193, .076, .014), 'body_dark', (0, 0, .11), .005, 3),
+        rbox('readout_bezel', (.142, .012, .068), 'steel_dark', (.055, -.168, .02), .005, 3),
+        rbox('service_door', (.263, .007, .039), 'body_dark', (0, -.158, -.081), .003, 3),
+        rbox('service_pull', (.053, .011, .007), 'steel_dark', (0, -.166, -.089), .002, 3),
+        rbox('rear_vent_frame', (.236, .014, .137), 'rubber', (0, .155, -.008), .006, 3),
+    ]
+    collar = [(.0386, -.003), (.044, -.003), (.045, -.001),
+              (.045, .002), (.043, .003), (.0386, .003), (.0386, -.003)]
+    pieces.append(lathe('temperature_dial_collar', collar, 'steel', 40, (-.07, -.166, .02), front))
+    for x in (-.07, .07):
+        # Closed outer shells overlap the hidden hose ends at the seating point.
+        pieces.append(cyl('bulkhead_hex', .013, .010, 'steel_dark', (x, 0, .119), segs=6))
+        pieces.append(cyl('quick_coupling', .0108, .017, 'steel', (x, 0, .130), segs=28, bevel=.001))
+        pieces.append(cyl('hose_socket', .0096, .019, 'accent', (x, 0, .1435), segs=24, bevel=.0007))
+    for z in (-.06, -.043, -.026, -.009, .008, .025, .042):
+        pieces.append(rbox('rear_vent_slats', (.212, .005, .006), 'steel_dark', (0, .163, z), .0018, 2))
+    for x in (-.121, .121):
+        pieces.append(cyl('panel_fastener', .0032, .003, 'steel', (x, -.166, .07), front, 14))
+    pieces.append(front_label('HEATER–COOLER', .0125, (0, -.167, .067)))
+    pieces.append(front_label('WATER TEMP', .009, (-.07, -.167, -.041)))
+    return [join(pieces, 'heater')]
+
 def trolley():
     """Generic workstation shell around the unchanged circuit interface.
     Coordinates are Blender metres (front = -Y). Open bay faces the viewer.

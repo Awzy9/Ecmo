@@ -17,6 +17,7 @@ import { drawScreen, touchHitUv, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_MOUNT, type
 import { applyTouchAction } from '../sim/machineKeys.ts';
 import { makeCircuitCurves, TUBE_R, TUBE_ID_RATIO, PART_SCALE } from './circuitPaths.ts';
 import { fmt } from '../format.ts';
+import { HEATER_POSITION, OXYGENATOR_POSITION, WATER_DISPLAY, WATER_HOSE_RADIUS, makeWaterHoseCurves } from './thermalCircuit.ts';
 
 export const VIS_RPM = 1 / 40; // visual slow-motion: impeller turns at RPM/40 so that it is visible (documented in ASSET_REGISTER.md)
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -322,10 +323,46 @@ function HeaterCooler({ pos, mats }: { pos: [number, number, number]; mats: Mats
   const sim = useSim(); const ctl = sim.engine.getInputs().controls;
   return (
     <group position={pos}>
-      <Part id="heater"><Glb file="heater" mats={mats} /></Part>
+      <Part id="heater">
+        <Glb file="heater" mats={mats} />
+        <WaterSetpointDisplay />
+      </Part>
       <Knob id="temp-knob" position={[-0.07, 0.02, 0.16]} value={ctl.waterTempC} min={10} max={42} sens={0.05} mats={mats} scale={0.8} onChange={(v) => sim.setControls({ waterTempC: Math.round(v * 2) / 2 })} label={`WATER ${ctl.waterTempC.toFixed(1)} °C`} />
     </group>
   );
+}
+
+function WaterSetpointDisplay() {
+  const sim = useSim();
+  const display = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 384;
+    canvas.height = 160;
+    const context = canvas.getContext('2d')!;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return { context, texture, painted: NaN };
+  }, []);
+  useEffect(() => () => display.texture.dispose(), [display]);
+  useFrame(() => {
+    const value = sim.engine.getInputs().controls.waterTempC;
+    if (Object.is(value, display.painted)) return;
+    display.painted = value;
+    const { context, texture } = display;
+    context.fillStyle = '#112d2b';
+    context.fillRect(0, 0, 384, 160);
+    context.fillStyle = '#a6d3cb';
+    context.font = '600 25px system-ui';
+    context.fillText('WATER SETPOINT', 24, 42);
+    context.fillStyle = '#f3fcfa';
+    context.font = '700 67px system-ui';
+    context.fillText(fmt(value, 1, '°C'), 24, 121);
+    texture.needsUpdate = true;
+  });
+  return <mesh position={WATER_DISPLAY.position}>
+    <planeGeometry args={[WATER_DISPLAY.width, WATER_DISPLAY.height]} />
+    <meshBasicMaterial map={display.texture} toneMapped={false} />
+  </mesh>;
 }
 
 // ------------------------------------------------------------------ patient interface: fictional venous access model with two cannulae
@@ -355,7 +392,7 @@ export function Machine() {
   const pumpView = assemblyView('pump', assembly, v.cutaway, v.explode);
   const oxygenatorView = assemblyView('oxygenator', assembly, v.cutaway, v.explode);
   const gl = useThree((s) => s.gl); useEffect(() => { gl.localClippingEnabled = true; }, [gl]);
-  const oxPos: [number, number, number] = [0.42, 1.18, 0.12], pumpPos: [number, number, number] = [-0.02, 1.28, 0.1];
+  const pumpPos: [number, number, number] = [-0.02, 1.28, 0.1];
   const cutOx = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.12), []), cutPump = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.125), []);
   // blood circuit paths
   const { drain, toOx, ret } = useMemo(() => makeCircuitCurves(), []);
@@ -379,18 +416,16 @@ export function Machine() {
       <Part id="circuit-organizer"><Glb file="circuit_organizer" mats={mats} /></Part>
       <Console pos={[-0.35, 1.3, -0.06]} mats={mats} />
       <PumpHead pos={pumpPos} mats={mats} view={pumpView} cut={cutPump} />
-      <Oxygenator pos={oxPos} mats={mats} view={oxygenatorView} cut={cutOx} />
+      <Oxygenator pos={OXYGENATOR_POSITION} mats={mats} view={oxygenatorView} cut={cutOx} />
       <Blender pos={[-0.35, 0.73, 0.04]} mats={mats} />
-      <HeaterCooler pos={[0.75, 0.43, 0.0]} mats={mats} />
+      <HeaterCooler pos={HEATER_POSITION} mats={mats} />
       <Vessel pos={[1.07, 0.96, 0.0]} mats={mats} />
       {/* circuit */}
       <Part id="tubing"><Line curve={drain} so2Of={blood(['pre'])} mats={mats} /><Line curve={toOx} so2Of={blood(['pre'])} mats={mats} /><Line curve={ret} so2Of={blood(['post'])} mats={mats} /><Fittings curves={{ drain, toOx, ret }} mats={mats} /></Part>
       {/* cannulae into the vessel (authored with side holes; drainage cannula longer and wider) */}
       <Part id="drain-cannula" position={[0.9, 1.06, 0.0]} rotation={[0, 0, -Math.PI / 2]}><Glb file="cannula_drain" mats={mats} /></Part>
       <Part id="return-cannula" position={[0.9, 0.86, 0.0]} rotation={[0, 0, -Math.PI / 2]}><Glb file="cannula_return" mats={mats} /></Part>
-      {/* water hoses (colour from heater-cooler set-point) */}
-      <WaterHose from={[0.8, 0.5, 0.0]} to={[0.5, 1.095, 0.12]} mats={mats} hot={false} />
-      <WaterHose from={[0.7, 0.5, 0.02]} to={[0.5, 1.265, 0.12]} mats={mats} hot />
+      <WaterHoses visible={oxygenatorView !== 'exploded'} />
       {/* gas line */}
       <GasLine from={[-0.2, 0.78, 0.12]} to={[0.497, 1.068, 0.12]} mats={mats} />
       {/* sensors and safety */}
@@ -416,11 +451,29 @@ function BubbleLed({ mats }: { mats: Mats }) {
   useFrame(() => { const a = sim.latest.alarms.find((x) => x.id === 'bubble'); m.current.emissiveIntensity = a?.active ? 2.5 : 0.1; m.current.emissive.set(a?.active ? '#ff2020' : '#20ff80'); });
   return <mesh position={[0, 0.0, 0.017]}><sphereGeometry args={[0.005, 12, 10]} /><meshStandardMaterial ref={m} color="#111" emissive="#20ff80" emissiveIntensity={0.1} /></mesh>;
 }
-function WaterHose({ from, to, mats, hot }: { from: [number, number, number]; to: [number, number, number]; mats: Mats; hot: boolean }) {
-  const sim = useSim(); const m = useRef<THREE.MeshStandardMaterial>(null!);
-  const geo = useMemo(() => { const a = V3(...from), b = V3(...to); const mid = a.clone().lerp(b, 0.5).add(V3(hot ? 0.12 : 0.18, 0, hot ? -0.08 : 0.06)); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().add(V3(0, 0.08, 0)), mid, b.clone().add(V3(0.06, 0, 0)), b]), 60, 0.007, 12, false); }, [from, to, hot]);
-  useFrame(() => { const t = sim.engine.getInputs().controls.waterTempC; m.current.color.set('#2f6fe0').lerp(new THREE.Color('#e04a2f'), clamp((t - 10) / 32, 0, 1)); });
-  return <mesh geometry={geo}><meshStandardMaterial ref={m} roughness={0.5} /></mesh>;
+function WaterHoses({ visible }: { visible: boolean }) {
+  const sim = useSim();
+  const hoses = useMemo(() => {
+    const { lower, upper } = makeWaterHoseCurves();
+    return [
+      new THREE.TubeGeometry(lower, 44, WATER_HOSE_RADIUS, 10, false),
+      new THREE.TubeGeometry(upper, 52, WATER_HOSE_RADIUS, 10, false),
+    ];
+  }, []);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.33 }), []);
+  const cool = useMemo(() => new THREE.Color('#6387a8'), []);
+  const warm = useMemo(() => new THREE.Color('#d6a271'), []);
+  useEffect(() => () => {
+    hoses.forEach((hose) => hose.dispose());
+    material.dispose();
+  }, [hoses, material]);
+  useFrame(() => {
+    const setpoint = sim.engine.getInputs().controls.waterTempC;
+    material.color.copy(cool).lerp(warm, clamp((setpoint - 10) / 32, 0, 1));
+  });
+  return <group visible={visible} dispose={null}>
+    {hoses.map((geometry) => <mesh key={geometry.id} geometry={geometry} material={material} />)}
+  </group>;
 }
 function GasLine({ from, to, mats }: { from: [number, number, number]; to: [number, number, number]; mats: Mats }) {
   const geo = useMemo(() => { const a = V3(...from), b = V3(...to); return new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, a.clone().add(V3(0.1, 0.0, 0.08)), V3(0.3, 0.9, 0.2), b.clone().add(V3(-0.03, -0.03, 0.02)), b]), 60, 0.0045, 12, false); }, [from, to]);

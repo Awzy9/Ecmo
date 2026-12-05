@@ -20,7 +20,7 @@ export const TOUR: TourStep[] = [
   { id: 'gas', title: 'Gas supply: FdO₂ and sweep', part: 'blender', camera: 'blender', control: 'FdO₂ knob or sweep gas flow knob',
     text: 'Sweep gas flow mainly influences carbon dioxide removal; FdO₂ sets the oxygen fraction delivered to the membrane lung. Oxygen transfer also depends on blood flow, inlet blood oxygen content and membrane performance, and FdO₂ does not directly set systemic PaO₂.',
     watch: [{ label: 'Post-oxygenator PO₂', unit: 'mmHg', digits: 0, get: (o) => o.postOx.po2 }, { label: 'Exhaust gas PCO₂', unit: 'mmHg', digits: 0, get: (o) => o.sweepExhaustPco2 }, { label: 'Membrane CO₂ removal', unit: 'mL/min', digits: 0, get: (o) => o.co2RemovalMlMin }] },
-  { id: 'heat', title: 'Temperature control', part: 'heater', camera: 'blender', control: 'Water temperature knob',
+  { id: 'heat', title: 'Temperature control', part: 'heater', camera: 'heater', control: 'Water temperature knob',
     text: 'The heater-cooler circulates temperature-controlled water through a separate heat-exchanger compartment; in normal operation water and blood do not mix. Blood temperature moves toward the water temperature, depending on blood flow, water flow and heat-exchanger efficiency; it does not always reach the setpoint.',
     watch: [{ label: 'Blood temperature (post)', unit: '°C', digits: 1, get: (o) => o.bloodTempPost }, { label: 'Body temperature', unit: '°C', digits: 2, get: (o) => o.bodyTempC }] },
   { id: 'return', title: 'Return and recirculation', part: 'return-cannula', camera: 'patient', control: 'Pump speed',
