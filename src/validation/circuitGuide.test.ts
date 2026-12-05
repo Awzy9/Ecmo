@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CircuitGuide } from '../ui/CircuitGuide.tsx';
+import { SensorGuide } from '../ui/SensorGuide.tsx';
 
 const view = vi.hoisted(() => ({ camera: 'circuit', focus: true, selected: 'oxygenator' }));
 const latest = vi.hoisted(() => ({
@@ -49,5 +50,20 @@ describe('Circuit guide', () => {
   it('leaves the stage uncluttered in other camera views', () => {
     view.camera = 'overview';
     expect(renderToStaticMarkup(createElement(CircuitGuide))).toBe('');
+  });
+});
+
+describe('Sensor inspection guide', () => {
+  it('shows all five sensors and marks the focused sensor', () => {
+    view.camera = 'sensors';
+    view.focus = true;
+    view.selected = 'bubble';
+    const content = renderToStaticMarkup(createElement(SensorGuide));
+    for (const label of ['P1', 'P2', 'P3', 'Flow']) expect(content).toContain(`aria-pressed="false">${label}`);
+    expect(content).toContain('aria-pressed="true">Bubble');
+    view.camera = 'circuit';
+    expect(renderToStaticMarkup(createElement(SensorGuide))).toBe('');
+    view.focus = true;
+    view.selected = 'oxygenator';
   });
 });

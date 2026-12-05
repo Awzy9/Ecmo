@@ -330,7 +330,7 @@ export function SidePanel({ alarmRequest, tutorialActive }: { alarmRequest: numb
   useEffect(() => {
     if (selected && previous.current !== selected) {
       setTab((current) => current === 'tour' ? current : 'inspect');
-      if (phone && !tutorialActive && camera !== 'circuit') setDrawer((current) => current === 'closed' ? 'half' : current);
+      if (phone && !tutorialActive && camera !== 'circuit' && camera !== 'sensors') setDrawer((current) => current === 'closed' ? 'half' : current);
     }
     previous.current = selected;
   }, [selected, phone, camera, tutorialActive]);

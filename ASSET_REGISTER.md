@@ -115,3 +115,9 @@ The pump cutaway sections the clear cover and retains the complete impeller. The
 - The paired couplings mate to the 17 mm OD illustrative water hoses in `src/scene/thermalCircuit.ts`. Both hoses seat along the heater and Forma oxygenator fitting axes. The hose bends clear the blood path and the hoses are hidden while the oxygenator is exploded.
 - The face displays the configured water setpoint from the simulator. The hose colours encode that setpoint on a muted blue-to-amber scale.
 - Regenerate the heater GLB with `blender -b --python-exit-code 1 -P tools/blender/build_assets.py -- heater`.
+
+### Sensor hardware and inspection
+
+- The pressure take-offs add Three.js sleeves, retention bands and a metal branch fitting around the original Forma/Blender transducers. The transducers keep their existing circuit sampling positions. P1, P2 and P3 markings are static equipment identifiers, and optional labels read the corresponding sensed outputs.
+- The Forma flow probe and bubble detector retain their tubing bores. Their mounting frames align the bore with the existing return curve and face the controls and markings toward the operator. The bubble detector has one prominent status lens driven by the existing bubble flag.
+- Fitting dimensions are illustrative. The sensor geometry does not calculate circuit pressure or flow.

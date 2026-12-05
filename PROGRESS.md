@@ -177,3 +177,7 @@ The [gas blender review](docs/screenshots/redesign/gas-blender-review.jpg) shows
 The heater–cooler now has a docked enclosure with a dedicated rotary control, a live water-setpoint display, service details and paired water couplings. The Temperature control tour stop opens the heater camera. Both water hoses now run from the exported heater sockets to the oxygenator's heat-exchanger ports. The water lines use a muted setpoint colour that distinguishes them from the blood circuit.
 
 The [Blender close-up](docs/screenshots/redesign/heater-cooler-detail.jpg) and [assembled water-loop render](docs/screenshots/redesign/heater-water-loop.jpg) use the exported enclosure and the same hose routes as the app. The first review revealed coincident top faces, which were corrected before the final renders. Geometry checks cover watertight mesh shells, fitting alignment, screen clearance and separation from the blood tubing.
+
+### Sensor hardware and inspection
+
+The existing pressure sampling points now have visible take-offs with marked transducers. The flow and bubble detectors face the operator and have distinct permanent markings. The Sensors camera frames the group, and the inspection buttons focus any sensor individually. The [Blender review](docs/screenshots/redesign/sensor-hardware-review.jpg) uses the exported sensor assets and scene-derived mounting positions.

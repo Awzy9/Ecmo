@@ -17,6 +17,7 @@ import { drawScreen, touchHitUv, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_MOUNT, type
 import { applyTouchAction } from '../sim/machineKeys.ts';
 import { makeCircuitCurves, TUBE_R, TUBE_ID_RATIO, PART_SCALE } from './circuitPaths.ts';
 import { fmt } from '../format.ts';
+import { PRESSURE_TAPS, RETURN_SENSORS, TAP_BORE_RADIUS, sensorMount } from './sensorLayout.ts';
 import { HEATER_POSITION, OXYGENATOR_POSITION, WATER_DISPLAY, WATER_HOSE_RADIUS, makeWaterHoseCurves } from './thermalCircuit.ts';
 
 export const VIS_RPM = 1 / 40; // visual slow-motion: impeller turns at RPM/40 so that it is visible (documented in ASSET_REGISTER.md)
@@ -222,6 +223,58 @@ function Oxygenator({ pos, mats, view, cut }: { pos: [number, number, number]; m
   );
 }
 
+// Static equipment markings at the surface of each physical sensor.
+function SensorMark({ label, position, width, height }: {
+  label: string; position: [number, number, number]; width: number; height: number;
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 192;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#183535';
+    ctx.fillRect(0, 0, 192, 64);
+    ctx.fillStyle = '#e4f3f0';
+    ctx.font = '700 43px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 96, 33);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  }, [label]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return <mesh position={position}>
+    <planeGeometry args={[width, height]} />
+    <meshBasicMaterial map={texture} />
+  </mesh>;
+}
+
+const PRESSURE_SLEEVE_PROFILE = [
+  [TAP_BORE_RADIUS, -0.015], [0.0091, -0.015], [0.0091, 0.015], [TAP_BORE_RADIUS, 0.015], [TAP_BORE_RADIUS, -0.015],
+].map(([x, y]) => new THREE.Vector2(x, y));
+
+function PressureTap({ mats, label, roll }: { mats: Mats; label: string; roll: number }) {
+  // Open sleeve around the blood line with an external pressure take-off.
+  return <>
+    <mesh material={mats.clearDense}>
+      <latheGeometry args={[PRESSURE_SLEEVE_PROFILE, 28]} />
+    </mesh>
+    {[-0.011, 0.011].map((y) => <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.accent}>
+      <torusGeometry args={[0.009, 0.0011, 8, 24]} />
+    </mesh>)}
+    <mesh position={[0, 0, 0.014]} rotation={[Math.PI / 2, 0, 0]} material={mats.steel}>
+      <cylinderGeometry args={[0.0054, 0.0063, 0.012, 20]} />
+    </mesh>
+    <group rotation={[0, 0, roll]}>
+      <group position={[0, 0, 0.050]} rotation={[-Math.PI / 2, 0, 0]}>
+        <Glb file="transducer" mats={mats} />
+      </group>
+      <SensorMark label={label} position={[0, 0, 0.0615]} width={0.023} height={0.014} />
+    </group>
+  </>;
+}
+
 // ------------------------------------------------------------------ console with touchscreen, knob, alarm tower
 function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
   const sim = useSim();
@@ -397,15 +450,10 @@ export function Machine() {
   // blood circuit paths
   const { drain, toOx, ret } = useMemo(() => makeCircuitCurves(), []);
   const at = (c: THREE.CatmullRomCurve3, u: number) => ({ p: c.getPointAt(u), t: c.getTangentAt(u) });
-  const dClamp = at(drain, 0.18), rClamp = at(ret, 0.86), p1 = at(drain, 0.82), p2 = at(toOx, 0.55), p3 = at(ret, 0.2), fp = at(ret, 0.52), bd = at(ret, 0.68);
+  const dClamp = at(drain, 0.18), rClamp = at(ret, 0.86);
   const ctl = sim.engine.getInputs().controls;
-  const bar = (p: THREE.Vector3, id: string, lab: (o: typeof sim.latest) => string) => (
-    <Part id={id} position={p.toArray() as [number, number, number]}>
-      <group position={[0, 0, -0.03]} rotation={[Math.PI / 2, 0, 0]}><Glb file="transducer" mats={mats} /></group>
-      {v.labels && <Html wrapperClass="projected-label" position={[0, 0.055, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live fn={lab} sim={sim} /></Html>}
-    </Part>
-  );
-  const alignY = (t: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), t.clone().normalize());
+  const sensorCurves = { drain, toOx, ret };
+  const bubbleMats = useMemo(() => ({ ...mats, led: mats.steelDark }), [mats]);
   const blood = (lines: Array<'pre' | 'post'>) => () => { const o = sim.latest; const s = lines[0] === 'pre' ? o.preOx.so2 : o.postOx.so2; return s ?? 0.7; };
   const root = useRef<THREE.Group>(null!);
   const focusId = v.focus ? v.selected : null;
@@ -428,12 +476,32 @@ export function Machine() {
       <WaterHoses visible={oxygenatorView !== 'exploded'} />
       {/* gas line */}
       <GasLine from={[-0.2, 0.78, 0.12]} to={[0.497, 1.068, 0.12]} mats={mats} />
-      {/* sensors and safety */}
-      {bar(p1.p, 'sensor-p1', (o) => `P1 ${fmt(o.sensed.drainagePressure, 0)}`)}
-      {bar(p2.p, 'sensor-p2', (o) => `P2 ${fmt(o.sensed.preOxPressure, 0)}`)}
-      {bar(p3.p, 'sensor-p3', (o) => `P3 ${fmt(o.sensed.postOxPressure, 0)}`)}
-      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)} scale={PART_SCALE}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html wrapperClass="projected-label" position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
-      <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)} scale={PART_SCALE}><Glb file="bubble_detector" mats={mats} /><BubbleLed mats={mats} /></group></Part>
+      {PRESSURE_TAPS.map(({ id, limb, u, label, reading }) => {
+        const mount = sensorMount(sensorCurves[limb], u);
+        return <Part key={id} id={id} position={mount.position}>
+          <group quaternion={mount.rotation}><PressureTap mats={mats} label={label} roll={mount.uprightRoll} /></group>
+          {v.labels && <Html wrapperClass="projected-label" position={[0, 0.064, 0.053]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live fn={(o) => `${label} ${fmt(o.sensed[reading], 0, 'mmHg')}`} sim={sim} /></Html>}
+        </Part>;
+      })}
+      {RETURN_SENSORS.map(({ id, u }) => {
+        const mount = sensorMount(ret, u);
+        return <Part key={id} id={id} position={mount.position}>
+          <group quaternion={mount.rotation} scale={PART_SCALE}>
+            {id === 'flow-probe' ? <>
+              <group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group>
+              <SensorMark label="FLOW" position={[-0.010, 0, 0.0205]} width={0.018} height={0.013} />
+            </> : <>
+              <Glb file="bubble_detector" mats={bubbleMats} />
+              <mesh position={[0, 0.009, 0.0175]} rotation={[Math.PI / 2, 0, 0]} material={mats.steel}>
+                <cylinderGeometry args={[0.0066, 0.0066, 0.004, 24]} />
+              </mesh>
+              <BubbleLed />
+              <SensorMark label="AIR" position={[0, -0.010, 0.0175]} width={0.020} height={0.012} />
+            </>}
+          </group>
+          {v.labels && id === 'flow-probe' && <Html wrapperClass="projected-label" position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2, 'L/min')}`} /></Html>}
+        </Part>;
+      })}
       <Clamp id="clamp-drain" at={dClamp.p} tangent={dClamp.t} closed={ctl.clampDrain} onToggle={() => sim.setControls({ clampDrain: !sim.engine.getInputs().controls.clampDrain })} mats={mats} />
       <Clamp id="clamp-return" at={rClamp.p} tangent={rClamp.t} closed={ctl.clampReturn} onToggle={() => sim.setControls({ clampReturn: !sim.engine.getInputs().controls.clampReturn })} mats={mats} />
     </group>
@@ -446,10 +514,10 @@ function Live({ fn, sim }: { fn: (o: ReturnType<typeof useSim>['latest']) => str
   useEffect(() => { const i = setInterval(() => set(fn(sim.latest)), 200); return () => clearInterval(i); }, [fn, sim]);
   return <div className="tag live">{s}</div>;
 }
-function BubbleLed({ mats }: { mats: Mats }) {
+function BubbleLed() {
   const sim = useSim(); const m = useRef<THREE.MeshStandardMaterial>(null!);
   useFrame(() => { const a = sim.latest.alarms.find((x) => x.id === 'bubble'); m.current.emissiveIntensity = a?.active ? 2.5 : 0.1; m.current.emissive.set(a?.active ? '#ff2020' : '#20ff80'); });
-  return <mesh position={[0, 0.0, 0.017]}><sphereGeometry args={[0.005, 12, 10]} /><meshStandardMaterial ref={m} color="#111" emissive="#20ff80" emissiveIntensity={0.1} /></mesh>;
+  return <mesh position={[0, 0.009, 0.020]}><sphereGeometry args={[0.0044, 16, 10]} /><meshStandardMaterial ref={m} color="#111" emissive="#20ff80" emissiveIntensity={0.1} /></mesh>;
 }
 function WaterHoses({ visible }: { visible: boolean }) {
   const sim = useSim();

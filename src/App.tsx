@@ -6,6 +6,7 @@ import { INFO } from './info/components.ts';
 import { fmt } from './format.ts';
 import { Graphs } from './ui/Graphs.tsx';
 import { CircuitGuide } from './ui/CircuitGuide.tsx';
+import { SensorGuide } from './ui/SensorGuide.tsx';
 import { GettingStarted, useGettingStarted } from './ui/GettingStarted.tsx';
 import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
@@ -199,6 +200,7 @@ export function App() {
           <div className="stage"><SceneBoundary><Scene /></SceneBoundary><Toolbar L={L} /><TimeBar sim={sim} /></div>
           {tutorial.index !== null && <GettingStarted index={tutorial.index} go={tutorial.go} close={tutorial.close} />}
           <CircuitGuide />
+          <SensorGuide />
           <MonitorStrip />
         </main>
         {!phone && !L.collapsed && !L.full && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}

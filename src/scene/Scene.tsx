@@ -1,3 +1,4 @@
+import { SENSORS } from './sensorLayout.ts';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -21,7 +22,7 @@ export const CAMERAS: Record<string, { label: string; pos: Coordinates; target: 
   pump: { label: 'Pump head', pos: [0.04, 1.36, 0.57], target: [-0.02, 1.28, 0.1] },
   oxygenator: { label: 'Oxygenator', pos: [0.55, 1.27, 0.68], target: [0.42, 1.18, 0.12] },
   patient: { label: 'Access / vein', pos: [1.0, 1.0, 1.0], target: [1.07, 0.96, 0] },
-  sensors: { label: 'Sensors', pos: [1.0, 1.28, 0.62], target: [0.72, 1.2, 0.1] },
+  sensors: { label: 'Sensors', pos: [0.65, 1.48, 1.17], target: [0.37, 1.22, 0.26] },
   blender: { label: 'Gas blender', pos: [-0.2, 0.85, 0.75], target: [-0.35, 0.73, 0.04] },
   heater: { label: 'Heater–cooler', pos: [0.94, 0.68, 0.73], target: [0.75, 0.47, 0.075] },
 };
@@ -137,6 +138,16 @@ function Rig() {
       ? scene.getObjectByName('ecmo-workstation')
       : partId && findPart(scene, partId);
     const bounds = subject ? new THREE.Box3().setFromObject(subject) : new THREE.Box3();
+    if (v.camera === 'sensors' && !focusedPart) {
+      for (const { id } of SENSORS) {
+        const sensor = findPart(scene, id);
+        if (sensor) bounds.expandByObject(sensor);
+      }
+      for (const id of ['clamp-drain', 'clamp-return']) {
+        const clamp = findPart(scene, id);
+        if (clamp) bounds.expandByObject(clamp);
+      }
+    }
     if (!bounds.isEmpty()) {
       if (v.explode && ((overview && !v.focus) || partId === inspecting)) {
         reserveAssemblyTravel(bounds, inspecting);
@@ -147,7 +158,7 @@ function Rig() {
       } else if (v.focus) {
         view.target = bounds.getCenter(new THREE.Vector3());
         view.pos = camera.position.clone().sub(controls.target).add(view.target);
-      } else if (overview) {
+      } else if (overview || v.camera === 'sensors') {
         const direction = view.pos.sub(view.target);
         view.target = bounds.getCenter(new THREE.Vector3());
         view.pos = direction.add(view.target);
