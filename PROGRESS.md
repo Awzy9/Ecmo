@@ -159,3 +159,9 @@ The [console display review](docs/screenshots/redesign/console-display-review.jp
 The Inspect panel can switch directly among Assembled, Cutaway and Exploded for the selected pump or oxygenator. The close-up views target a single assembly. Overview retains the whole-circuit tool. An exploded view uses an oblique camera and direction-specific bounds to keep displaced parts visible; the animation updates transforms using elapsed time.
 
 The [assembly review](docs/screenshots/redesign/assembly-inspection-blender.jpg) compares the two cutaways and explosions using the existing equipment meshes. The initial pump render hid part of the impeller behind the cover, so the exploded camera was moved farther around the side. The clearance/framing tests cover both assemblies in a narrow viewport.
+
+### Circuit hardware and console finish
+
+The bay now supports the drainage, pump-outlet and return tubing on a removable-looking organizer with a rear mounting plate, clearances, lined saddles and visible fasteners. The console has a recessed graphite control panel with a teal seam, separate rotary and acknowledge collars, and permanent labels. The scene still uses the existing circuits, sensor locations, touchscreen and simulation controls.
+
+The [hardware review render](docs/screenshots/redesign/workstation-hardware-review.jpg) shows both assemblies using their exported meshes. The console label was moved beside the dial after the first render showed partial overlap. Geometry checks confirm that rays across the tubing envelopes remain clear, each saddle stays open, and both the display and control faces remain accessible past the console housing. Both added GLBs have closed shells.

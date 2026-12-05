@@ -190,6 +190,46 @@ def console_body():
     for i in range(10):  # vents
         o.append(rbox(f'v{i}', (0.012, 0.004, 0.09), 'steel_dark', (-W / 2 + 0.05 + i * 0.01, D / 2 + 0.001, 0.12), 0.0012, 1))
     return [join(o, 'console_body')]
+def console_fascia():
+    """Console-local control panel. The pump and acknowledge control centres stay as mounted."""
+    pieces = [
+        rbox('shadow_gasket', (0.458, 0.014, 0.155), 'rubber', (0, -0.147, -0.182), 0.013),
+        rbox('graphite_face', (0.442, 0.016, 0.145), 'body_dark', (0, -0.152, -0.182), 0.012),
+        rbox('teal_header_trim', (0.384, 0.006, 0.008), 'accent', (-0.012, -0.162, -0.115), 0.002, 3),
+        rbox('lower_splash_lip', (0.402, 0.007, 0.009), 'steel_dark', (-0.008, -0.162, -0.25), 0.002, 3),
+    ]
+    # Pushbutton and rotary assemblies pass through these shallow, open trim rings.
+    for name, x, inner, outer, material in (
+        ('jog_dial_collar', -0.06, 0.0546, 0.0606, 'steel'),
+        ('acknowledge_collar', 0.17, 0.0288, 0.0355, 'steel_dark'),
+    ):
+        profile = [(inner, -.004), (outer - .001, -.004), (outer, -.003),
+                   (outer, .002), (outer - .001, .004), (inner, .004), (inner, -.004)]
+        pieces.append(lathe(name, profile, material, 48, (x, -0.160, -0.185), (math.pi / 2, 0, 0)))
+    for x in (-0.189, 0.117):
+        for z in (-0.135, -0.229):
+            pieces.append(cyl('panel_screw', .0036, .004, 'steel', (x, -0.161, z),
+                              (math.pi / 2, 0, 0), 14, bevel=.0007))
+    for wording, x, z, size in (
+        ('PUMP RPM', -0.166, -0.190, .010),
+        ('ALARM ACK', 0.167, -0.236, .010),
+    ):
+        data = bpy.data.curves.new(wording, 'FONT')
+        data.body = wording
+        data.align_x = 'CENTER'
+        data.size = size
+        data.extrude = .00024
+        label = link(bpy.data.objects.new(wording, data))
+        label.location = (x, -0.161, z)
+        label.rotation_euler.x = math.pi / 2
+        bpy.context.view_layer.objects.active = label
+        label.select_set(True)
+        bpy.ops.object.convert(target='MESH')
+        label = bpy.context.object
+        label.select_set(False)
+        pieces.append(finish(label, 'white', False))
+    return [join(pieces, 'console_fascia')]
+
 def screen_frame():
     W, H, T = 0.43, 0.3, 0.036
     o = [rbox('outer', (W, T, H), 'body_dark', (0, 0, 0), 0.016, 5)]
@@ -299,7 +339,7 @@ if __name__ == '__main__':
     requested = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for fn, f in [(knob, 'knob.glb'), (pump_cover, 'pump_cover.glb'), (impeller, 'impeller.glb'), (pump_base, 'pump_base.glb'), (oxy_shell, 'oxy_shell.glb'),
                   (lambda: oxy_cap(True), 'oxy_cap_top.glb'), (lambda: oxy_cap(False), 'oxy_cap_bottom.glb'), (oxy_core, 'oxy_core.glb'), (potting, 'potting.glb'),
-                  (console_body, 'console_body.glb'), (screen_frame, 'screen_frame.glb'), (clamp_body, 'clamp_body.glb'), (clamp_handle, 'clamp_handle.glb'),
+                  (console_body, 'console_body.glb'), (console_fascia, 'console_fascia.glb'), (screen_frame, 'screen_frame.glb'), (clamp_body, 'clamp_body.glb'), (clamp_handle, 'clamp_handle.glb'),
                   (transducer, 'transducer.glb'), (flow_probe, 'flow_probe.glb'), (bubble_detector, 'bubble_detector.glb'), (connector, 'connector.glb'),
                   (lambda: cannula('drain'), 'cannula_drain.glb'), (lambda: cannula('return'), 'cannula_return.glb'), (blender_unit, 'blender_unit.glb'),
                   (flowmeter_frame, 'flowmeter_frame.glb'), (heater, 'heater.glb'), (trolley, 'trolley.glb')]:

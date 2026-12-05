@@ -42,12 +42,12 @@ describe('Workstation touchscreen display', () => {
       const bytes = contents.buffer.slice(contents.byteOffset, contents.byteOffset + contents.byteLength) as ArrayBuffer;
       return (await loader.parseAsync(bytes, '')).scene;
     }
-    const [body, frame] = await Promise.all([load('console_body'), load('screen_frame')]);
+    const [body, fascia, frame] = await Promise.all([load('console_body'), load('console_fascia'), load('screen_frame')]);
     const console = new Group(), mount = new Group();
     console.position.set(-0.35, 1.3, -0.06);
     mount.position.set(SCREEN_MOUNT.x, SCREEN_MOUNT.y, SCREEN_MOUNT.z);
     mount.rotation.x = SCREEN_MOUNT.tilt;
-    console.add(body, mount);
+    console.add(body, fascia, mount);
     mount.add(frame);
     console.updateMatrixWorld(true);
 
@@ -58,7 +58,12 @@ describe('Workstation touchscreen display', () => {
         const point = mount.localToWorld(new Vector3((x / SCREEN_WIDTH - 0.5) * SCREEN_MOUNT.width,
           (0.5 - y / SCREEN_HEIGHT) * SCREEN_MOUNT.height, SCREEN_MOUNT.faceOffset));
         const ray = new Raycaster(from, point.clone().sub(from).normalize(), 0, from.distanceTo(point) - 0.001);
-        expect(ray.intersectObjects([body, frame], true), `blocked pixel ${x},${y}`).toHaveLength(0);
+        expect(ray.intersectObjects([body, fascia, frame], true), `blocked pixel ${x},${y}`).toHaveLength(0);
+      }
+      const exposedControls = [new Vector3(-0.41, 1.115, 0.133), new Vector3(-0.18, 1.115, 0.111)];
+      for (const point of exposedControls) {
+        const ray = new Raycaster(from, point.clone().sub(from).normalize(), 0, from.distanceTo(point) - 0.001);
+        expect(ray.intersectObjects([body, fascia, frame], true)).toHaveLength(0);
       }
     }
   });

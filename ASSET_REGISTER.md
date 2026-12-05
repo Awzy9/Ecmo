@@ -97,3 +97,8 @@ The console touchscreen mount sits 26 mm farther forward on the existing housing
 ### Pump and oxygenator inspection views
 
 The pump cutaway sections the clear cover and retains the complete impeller. The oxygenator cutaway sections the shell, caps, potting and central core to reveal the illustrative fibre pack. In exploded view, parts use the existing travel offsets and are shown whole. These are visual separations of the exported equipment assets. No circuit geometry, physical dimensions or model coefficients depend on inspection state.
+
+### Circuit organizer and console control panel
+
+- `circuit_organizer.glb` adds a bay-mounted rail, forward standoffs and three open polymer saddles with padded liners. The saddle centres and axes come from the existing drain, pump-to-oxygenator and return curves. The organizer carries no control inputs and changes no circuit dimensions. Regenerate with `node --experimental-strip-types tools/build-circuit-organizer.mjs`.
+- `console_fascia.glb` mounts a graphite panel with a teal seam, brushed collars and permanent pump speed and alarm acknowledge markings over the existing shell. The control centres and screen placement are preserved. Regenerate with `blender -b --python-exit-code 1 -P tools/blender/build_assets.py -- console_fascia`.

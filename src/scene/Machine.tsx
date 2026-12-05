@@ -224,7 +224,6 @@ function Oxygenator({ pos, mats, view, cut }: { pos: [number, number, number]; m
 // ------------------------------------------------------------------ console with touchscreen, knob, alarm tower
 function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
   const sim = useSim();
-  const labels = useView().labels;
   const tier = useSyncExternalStore(subscribeTier, getTier);
   const resolution = tier === 'efficient' ? 1 : 1.5;
   const display = useMemo(() => {
@@ -265,6 +264,7 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
     <group position={pos}>
       <Part id="console">
         <Glb file="console_body" mats={mats} />
+        <Glb file="console_fascia" mats={mats} />
         {/* alarm tower */}
         <mesh position={[0.17, 0.285, 0.03]} material={mats.steel}><cylinderGeometry args={[0.024, 0.026, 0.012, 32]} /></mesh>
         {(['#ff2d2d', '#ffb300', '#35b6ff'] as const).map((c, i) => (
@@ -289,11 +289,10 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
           onPointerMove={(e) => { document.body.style.cursor = e.uv && touchHitUv(e.uv.x, e.uv.y, page.current) ? 'pointer' : 'auto'; }}
           onPointerOut={() => { document.body.style.cursor = 'auto'; }}><planeGeometry args={[SCREEN_MOUNT.width, SCREEN_MOUNT.height]} /><meshBasicMaterial map={display.texture} toneMapped={false} /></mesh>
       </Part>
-      <Knob id="rpm-knob" position={[-0.06, -0.185, 0.15]} value={ctl.rpm} min={0} max={5000} sens={14} mats={mats} scale={1.15} onChange={(v) => sim.setControls({ rpm: Math.round(v / 10) * 10 })} label="PUMP SPEED" />
+      <Knob id="rpm-knob" position={[-0.06, -0.185, 0.15]} value={ctl.rpm} min={0} max={5000} sens={14} mats={mats} scale={1.15} onChange={(v) => sim.setControls({ rpm: Math.round(v / 10) * 10 })} />
       <Part id="ack" position={[0.17, -0.185, 0.15]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.steel}><cylinderGeometry args={[0.03, 0.03, 0.008, 40]} /></mesh>
         <mesh position={[0, 0, 0.012]} rotation={[Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); setView({ selected: 'ack' }); sim.acknowledge(); }}><cylinderGeometry args={[0.022, 0.022, 0.018, 40]} /><meshPhysicalMaterial color="#f0a000" roughness={0.3} clearcoat={0.8} emissive="#a06000" emissiveIntensity={0.25} /></mesh>
-        {labels && <Html wrapperClass="projected-label" position={[0, -0.05, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">ALARM ACK</div></Html>}
       </Part>
     </group>
   );
@@ -377,6 +376,7 @@ export function Machine() {
   return (
     <group name="ecmo-workstation" ref={root}>
       <Part id="trolley"><Glb file="trolley" mats={mats} /></Part>
+      <Part id="circuit-organizer"><Glb file="circuit_organizer" mats={mats} /></Part>
       <Console pos={[-0.35, 1.3, -0.06]} mats={mats} />
       <PumpHead pos={pumpPos} mats={mats} view={pumpView} cut={cutPump} />
       <Oxygenator pos={oxPos} mats={mats} view={oxygenatorView} cut={cutOx} />

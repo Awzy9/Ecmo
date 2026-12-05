@@ -9,7 +9,7 @@ import { MAT_KEY, type Mats } from './materials.tsx';
 
 const BASE = (import.meta as any).env?.BASE_URL ?? '/';
 export const modelUrl = (f: string) => `${BASE}models/${f}.glb`;
-export const MODELS = ['knob', 'pump_cover', 'impeller', 'pump_base', 'oxy_shell', 'oxy_cap_top', 'oxy_cap_bottom', 'oxy_core', 'potting', 'console_body', 'screen_frame', 'clamp_body', 'clamp_handle', 'transducer', 'flow_probe', 'bubble_detector', 'connector', 'cannula_drain', 'cannula_return', 'blender_unit', 'flowmeter_frame', 'heater', 'trolley'];
+export const MODELS = ['knob', 'pump_cover', 'impeller', 'pump_base', 'oxy_shell', 'oxy_cap_top', 'oxy_cap_bottom', 'oxy_core', 'potting', 'console_body', 'console_fascia', 'screen_frame', 'clamp_body', 'clamp_handle', 'transducer', 'flow_probe', 'bubble_detector', 'connector', 'cannula_drain', 'cannula_return', 'blender_unit', 'flowmeter_frame', 'heater', 'trolley', 'circuit_organizer'];
 
 /** Hero parts with a Blender-baked, part-local AO texture (tools/blender/refine_forma.py bake_texture_ao). Linear greyscale, UV0. */
 /** meshes with a bounding radius below this (m, model space) do not cast into the shadow map: invisible shadow, real draw call per pass */
