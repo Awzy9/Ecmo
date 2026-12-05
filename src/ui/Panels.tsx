@@ -18,6 +18,7 @@ import recirc from '../../docs/validation/results/recirculation.json';
 import oxy from '../../docs/validation/results/oxygen.json';
 import arch from '../../docs/validation/results/architecture.json';
 import inter from '../../docs/validation/results/interaction.json';
+import pulseRes from '../../docs/validation/results/pulse.json';
 
 function Slider({ label, value, min, max, step, unit, onChange, digits = 1, disabled = false, hint }: { label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void; digits?: number; disabled?: boolean; hint?: string }) {
   return (
@@ -158,7 +159,7 @@ function InspectTab() {
 }
 
 function ValidationTab() {
-  const all = [chem, circ, syst, recirc, oxy, arch, inter].flatMap((f) => (f as any).results) as { id: string; title: string; cls: string; pass: boolean; known?: boolean; actual: string; expected: string; errPct: number | null }[];
+  const all = [chem, circ, syst, recirc, oxy, arch, inter, pulseRes].flatMap((f) => (f as any).results) as { id: string; title: string; cls: string; pass: boolean; known?: boolean; actual: string; expected: string; errPct: number | null }[];
   const np = all.filter((r) => r.pass).length, kf = all.filter((r) => !r.pass && r.known), cal = all.filter((r) => r.cls === 'CALIBRATION');
   return (
     <div className="pane">

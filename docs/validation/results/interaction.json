@@ -146,7 +146,7 @@
   },
   {
    "id": "I13",
-   "title": "Validation tab and report generator both cover all 7 result files",
+   "title": "Validation tab and report generator both cover all 8 result files",
    "cls": "IDENT",
    "unit": "",
    "source": "Review request 8 (counts must match the report)",

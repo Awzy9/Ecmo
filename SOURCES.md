@@ -24,3 +24,4 @@ Citation details were recorded during development and have **not** been independ
 
 Data sets: only values transcribed from the publications above (small tables in test files). No patient data. No manufacturer data sheets were used.
 | Ganushchak YM, Kurniawati ER, Maessen JG, Weerwind PW. Perfusion 2020;35(4):331–337 (open access, PMC7263036) | Table 1 (M-numbers, lengths, effective diameters) and Eq. 2–3 for cannula pressure drop; water–glycerol blood analogue | LITERATURE-EQ (F4d) |
+| Pulse 4.4.0 ECMO scenarios, run locally (SchmidtEtAl_PumpFlow, FiO2, SweepGasFlow, VV) | Independent-model checkpoint values for trend comparison (group U) | INDEPENDENT-MODEL |

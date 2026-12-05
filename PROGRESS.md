@@ -7,7 +7,7 @@
 |---|---|
 | Realistic interactive 3D console (procedural PBR; pump head, oxygenator, blender, heater-cooler, sensors, clamps, trolley, display) | Done (procedural; visual quality can still improve — see ROADMAP). Screenshots in `docs/screenshots/` |
 | Centrifugal pump + oxygenator circuit; RPM, sweep, FdO₂, temperature, clamps, alarm acknowledge | Done; all drive the engine |
-| Verified VV transparent model | 7 result files / 120 recorded checks (`npm run validate`, 2026-12-05): 111 pass, **9 declared KNOWN FAILS** (F4a, H5a, H5b, H5m, H5n, H7, R4, R6b, A7), 0 unexpected fails (`docs/validation/VALIDATION_REPORT.md`) |
+| Verified VV transparent model | 8 result files / 123 recorded checks (`npm run validate`, 2026-12-05): 114 pass, **9 declared KNOWN FAILS** (F4a, H5a, H5b, H5m, H5n, H7, R4, R6b, A7), 0 unexpected fails (`docs/validation/VALIDATION_REPORT.md`) |
 | Live circuit pressures, blood gases, interactive graphs | Done (4 selectable graphs, hover read-out, reference twin overlay) |
 | Component click panels, exploded + cutaway views | Done for oxygenator and pump head (exploded/cutaway); click panels for 24 components |
 | Physiology lab (sliders), time control (pause / 1–20× / reset / compare) | Done |
@@ -157,3 +157,8 @@ Full suite before group A: 4 files / 35 tests passed (~10 min). Not done: Pulse 
 
 ## ChatGPT visual review of the mobile concepts (applied)
 Review (concept B best base, borrow A's KPI cards and C's simple operate sheet; labels and top chrome were the weak spots). Applied: drawer starts at peek so the machine is the hero; two primary KPI cards (flow, pump speed) larger with four secondary; at most 4 labels visible on phones; labels higher contrast; slimmer banner. Dark-chrome/operate-framing ideas from B and gauges from C are not implemented. Review is advisory; no claim of clinical validation.
+
+## Pulse reference generation (review item 9)
+- Kitware Pulse is not pip-installable. Built Pulse 4.4.0 (REL_4_4_0) natively with the Java and Python APIs and data generation (Temurin 17, MSVC Build Tools; outside the repo). It ran the VV scenario and the three Schmidt scenarios (PumpFlow, FiO2, SweepGasFlow); checkpoints are in docs/validation/pulse_reference.json.
+- New group U (U1–U3): PaO2 falls, PaCO2 rises and SaO2 falls monotonically as flow is cut 5.8 to 2.4 L/min in both models: PASS (directional criteria only). Magnitudes differ: our PaO2 249/82/47/34 vs Pulse 157/72/46/37 mmHg; our PaCO2 rises 24.6 to 26.6 vs Pulse 29.3 to 36.5 mmHg. The virtual patients and sweep settings are not matched, so these differences are reported, not tuned.
+- Pulse's VV scenario ended at a different time than expected (driver warning); it is not used for any claim.

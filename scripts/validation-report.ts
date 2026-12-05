@@ -6,8 +6,8 @@ interface R { id: string; title: string; cls: string; unit: string; expected: st
 interface S { id: string; title: string; xLabel: string; yLabel: string; lines: { name: string; x: number[]; y: number[]; style?: string }[] }
 const dir = 'docs/validation/results';
 const results: R[] = [], series: S[] = [];
-const GRP: Record<string, string> = { architecture: 'X', interaction: 'Y' }; // their ids (A1.., I1..) collide with the physiology groups, so they get their own sections
-for (const f of ['chemistry', 'circuit', 'system', 'recirculation', 'oxygen', 'architecture', 'interaction']) {
+const GRP: Record<string, string> = { architecture: 'X', interaction: 'Y', pulse: 'U' }; // their ids (A1.., I1..) collide with the physiology groups, so they get their own sections
+for (const f of ['chemistry', 'circuit', 'system', 'recirculation', 'oxygen', 'architecture', 'interaction', 'pulse']) {
   const p = `${dir}/${f}.json`;
   if (!existsSync(p)) continue;
   const d = JSON.parse(readFileSync(p, 'utf8'));
@@ -44,7 +44,7 @@ const status = (r: R) => (r.pass ? 'PASS' : r.known ? 'KNOWN FAIL' : 'FAIL');
 const byCls: Record<string, R[]> = {};
 for (const r of results) (byCls[r.cls] ??= []).push(r);
 const sectionOf = (r: R) => r.grp ?? r.id.match(/^[A-Z]/)![0];
-const names: Record<string, string> = { A: 'A. Identities and units', B: 'B. O₂–haemoglobin dissociation', C: 'C. CO₂ transport and acid–base', D: 'D. Native lung / whole body', E: 'E. Conservation', F: 'F. Circuit mechanics', G: 'G. Membrane oxygenator', H: 'H. VV-ECMO system behaviour', I: 'I. Transient response', J: 'J. Numerical stability', K: 'K. Interactions', O: 'O. Oxygen content and delivery', R: 'R. Mechanistic recirculation', X: 'Software architecture and asset contracts (not physiology)', Y: 'Interaction and education layer (not physiology)' };
+const names: Record<string, string> = { A: 'A. Identities and units', B: 'B. O₂–haemoglobin dissociation', C: 'C. CO₂ transport and acid–base', D: 'D. Native lung / whole body', E: 'E. Conservation', F: 'F. Circuit mechanics', G: 'G. Membrane oxygenator', H: 'H. VV-ECMO system behaviour', I: 'I. Transient response', J: 'J. Numerical stability', K: 'K. Interactions', O: 'O. Oxygen content and delivery', R: 'R. Mechanistic recirculation', X: 'Software architecture and asset contracts (not physiology)', Y: 'Interaction and education layer (not physiology)', U: 'U. Independent-model trend comparison (Pulse 4.4.0)' };
 
 let md = `# ECMO 3D Lab — Quantitative Validation Report (generated)
 

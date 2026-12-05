@@ -1,0 +1,118 @@
+{
+ "results": [
+  {
+   "id": "U1",
+   "title": "PaO₂ falls monotonically as pump flow is reduced 5.8→2.4 L/min (both models)",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Pulse 4.4.0 SchmidtEtAl_PumpFlow scenario (independent model, different virtual patient)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "U2",
+   "title": "PaCO₂ rises monotonically as pump flow is reduced (both models)",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Pulse 4.4.0 SchmidtEtAl_PumpFlow scenario (independent model, different virtual patient)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  },
+  {
+   "id": "U3",
+   "title": "SaO₂ falls monotonically as pump flow is reduced (both models)",
+   "cls": "INDEPENDENT-MODEL",
+   "unit": "",
+   "source": "Pulse 4.4.0 SchmidtEtAl_PumpFlow scenario (independent model, different virtual patient)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
+  }
+ ],
+ "series": [
+  {
+   "id": "fig-u1",
+   "title": "PaO₂ vs ECMO flow: this model vs Pulse 4.4.0 (different virtual patients; trend comparison only)",
+   "xLabel": "ECMO blood flow (L/min)",
+   "yLabel": "PaO₂ (mmHg)",
+   "lines": [
+    {
+     "name": "this model (mean cohort patient)",
+     "x": [
+      5.799999999999999,
+      4.6,
+      3.5000000000000004,
+      2.4
+     ],
+     "y": [
+      249.3947605310827,
+      81.95382010816813,
+      47.49226081094862,
+      33.51686263007111
+     ]
+    },
+    {
+     "name": "Pulse 4.4.0",
+     "x": [
+      5.799999999999999,
+      4.6,
+      3.5000000000000004,
+      2.4
+     ],
+     "y": [
+      156.52613513375,
+      71.47296211604107,
+      45.922128574410216,
+      36.77153909022186
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fig-u2",
+   "title": "PaCO₂ vs ECMO flow: this model vs Pulse 4.4.0 (trend comparison only)",
+   "xLabel": "ECMO blood flow (L/min)",
+   "yLabel": "PaCO₂ (mmHg)",
+   "lines": [
+    {
+     "name": "this model (mean cohort patient)",
+     "x": [
+      5.799999999999999,
+      4.6,
+      3.5000000000000004,
+      2.4
+     ],
+     "y": [
+      24.568333089808675,
+      25.149383645603837,
+      25.607683957252284,
+      26.566551101117952
+     ]
+    },
+    {
+     "name": "Pulse 4.4.0",
+     "x": [
+      5.799999999999999,
+      4.6,
+      3.5000000000000004,
+      2.4
+     ],
+     "y": [
+      29.338211301459545,
+      30.53079054918847,
+      31.959917927730295,
+      36.47476515815319
+     ]
+    }
+   ]
+  }
+ ]
+}
