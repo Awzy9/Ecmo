@@ -12,7 +12,7 @@ import { useSim, useView, setView, getView } from '../sim/context.tsx';
 import { useMaterials, type Mats } from './materials.tsx';
 import { applyFocus } from './focusMode.ts';
 import { FIBRES_BY_TIER, getTier, subscribeTier } from './quality.ts';
-import { drawScreen, touchHit, type Page } from './touchscreen.ts';
+import { drawScreen, touchHitUv, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_MOUNT, type Page } from './touchscreen.ts';
 import { applyTouchAction } from '../sim/machineKeys.ts';
 import { makeCircuitCurves, TUBE_R, TUBE_ID_RATIO, PART_SCALE } from './circuitPaths.ts';
 import { fmt } from '../format.ts';
@@ -215,15 +215,36 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
 function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
   const sim = useSim();
   const labels = useView().labels;
-  const tex = useMemo(() => { const c = document.createElement('canvas'); c.width = 730; c.height = 500; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, []);
+  const tier = useSyncExternalStore(subscribeTier, getTier);
+  const resolution = tier === 'efficient' ? 1 : 1.5;
+  const display = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = SCREEN_WIDTH * resolution;
+    canvas.height = SCREEN_HEIGHT * resolution;
+    const context = canvas.getContext('2d')!;
+    context.scale(resolution, resolution);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return { context, texture };
+  }, [resolution]);
   const lamps = [useRef<THREE.MeshStandardMaterial>(null!), useRef<THREE.MeshStandardMaterial>(null!), useRef<THREE.MeshStandardMaterial>(null!)];
-  const t0 = useRef(0), blink = useRef(true), page = useRef<Page>('home');
+  const textureTime = useRef(-Infinity), blink = useRef(true), page = useRef<Page>('home');
+  function paint() {
+    const o = sim.latest;
+    drawScreen(display.context, o, sim.engine.getInputs().controls, o.time - sim.t0, blink.current, sim.paused, page.current);
+    display.texture.needsUpdate = true;
+  }
+  useEffect(() => {
+    paint();
+    return () => display.texture.dispose();
+  }, [display, sim]);
   useFrame(({ clock }) => {
     const o = sim.latest, now = clock.elapsedTime;
     blink.current = Math.floor(now * 2) % 2 === 0;
-    if (now - t0.current > 0.2) { // 5 Hz redraw of the display from engine outputs
-      t0.current = now; const ctl = sim.engine.getInputs().controls;
-      drawScreen((tex.image as HTMLCanvasElement).getContext('2d')!, 730, 500, { ...o, time: o.time - sim.t0 }, ctl.rpm, ctl.sweepLpm, ctl.fdo2, ctl.waterTempC, blink.current, sim.paused, page.current); tex.needsUpdate = true;
+    if (now - textureTime.current > 0.2) {
+      textureTime.current = now;
+      paint();
     }
     const act = o.alarms.filter((a) => a.active), un = act.filter((a) => !a.acknowledged);
     const lvl = (s: string) => (un.some((a) => a.severity === s) ? (blink.current ? 3 : 0.2) : act.some((a) => a.severity === s) ? 0.8 : 0.03);
@@ -240,18 +261,23 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
           <mesh key={i} position={[0.17, 0.3 + i * 0.026, 0.03]}><cylinderGeometry args={[0.022, 0.022, 0.022, 32]} /><meshStandardMaterial ref={lamps[i]} color="#222" emissive={c} emissiveIntensity={0.03} roughness={0.25} /></mesh>
         ))}
       </Part>
-      <Part id="touchscreen" position={[0, 0.07, 0.15]} rotation={[-0.2, 0, 0]}>
+      <Part id="touchscreen" position={[SCREEN_MOUNT.x, SCREEN_MOUNT.y, SCREEN_MOUNT.z]} rotation={[SCREEN_MOUNT.tilt, 0, 0]}>
         <Glb file="screen_frame" mats={mats} />
-        <mesh position={[0, 0, 0.0155]} onClick={(e) => {
-          e.stopPropagation(); if (!e.uv) return;
+        <mesh position={[0, 0, SCREEN_MOUNT.faceOffset]} onClick={(e) => {
+          e.stopPropagation(); if (!e.uv || e.delta > 5) return;
           // touch devices: a tap from far away only frames the console (buttons are small at that distance); the next tap presses
-          if ((COARSE_POINTER || (e.nativeEvent as PointerEvent).pointerType === 'touch') && e.distance > 1.0) { setView({ camera: 'console', selected: 'touchscreen', focus: false }); return; }
-          const act = touchHit(e.uv.x * 730, (1 - e.uv.y) * 500, page.current); if (!act) return;
-          if (act.startsWith('page-')) { page.current = act.slice(5) as Page; return; }
-          applyTouchAction({ getControls: () => sim.engine.getInputs().controls, setControls: (c) => sim.setControls(c), acknowledge: () => sim.acknowledge() }, act);
+          const view = getView();
+          if ((COARSE_POINTER || (e.nativeEvent as PointerEvent).pointerType === 'touch') && e.distance > 1.0 && (view.camera !== 'console' || view.focus)) {
+            setView({ camera: 'console', selected: null, focus: false });
+            return;
+          }
+          const act = touchHitUv(e.uv.x, e.uv.y, page.current); if (!act) return;
+          if (act.startsWith('page-')) page.current = act.slice(5) as Page;
+          else applyTouchAction({ getControls: () => sim.engine.getInputs().controls, setControls: (c) => sim.setControls(c), acknowledge: () => sim.acknowledge() }, act);
+          paint();
         }}
-          onPointerMove={(e) => { document.body.style.cursor = e.uv && touchHit(e.uv.x * 730, (1 - e.uv.y) * 500, page.current) ? 'pointer' : 'auto'; }}
-          onPointerOut={() => { document.body.style.cursor = 'auto'; }}><planeGeometry args={[0.385, 0.2634]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
+          onPointerMove={(e) => { document.body.style.cursor = e.uv && touchHitUv(e.uv.x, e.uv.y, page.current) ? 'pointer' : 'auto'; }}
+          onPointerOut={() => { document.body.style.cursor = 'auto'; }}><planeGeometry args={[SCREEN_MOUNT.width, SCREEN_MOUNT.height]} /><meshBasicMaterial map={display.texture} toneMapped={false} /></mesh>
       </Part>
       <Knob id="rpm-knob" position={[-0.06, -0.185, 0.15]} value={ctl.rpm} min={0} max={5000} sens={14} mats={mats} scale={1.15} onChange={(v) => sim.setControls({ rpm: Math.round(v / 10) * 10 })} label="PUMP SPEED" />
       <Part id="ack" position={[0.17, -0.185, 0.15]}>

@@ -147,3 +147,9 @@ The [offline framing review](docs/screenshots/redesign/camera-framing-blender.jp
 Select **Circuit guide** in the camera menu to follow drainage, the pump, the membrane oxygenator and the return cannula. Each stop focuses its existing 3D component and provides a shortcut back to the full assembly. The guide reads signed flow and both saturations from the model. Component selection keeps the phone drawer closed so the equipment stays visible.
 
 The efficient graphics tier renders 20 flow markers per limb with lower mesh tessellation. Across the three limbs, that is 4,800 particle triangles per pass, compared with 15,960 in the standard tier. Marker position buffers are updated only when the visual phase or mesh changes. The original flow-proportional animation scale and tubing geometry remain in use. The standalone presentation tests verify forward, reverse, stopped and unavailable flow labels. A browser test covers mobile component selection and confirms that it leaves the control settings intact.
+
+### Workstation touchscreen follow-up
+
+The console face now uses a higher-contrast overview, larger pump and sweep touch controls, settings with explicit step sizes and a text-based severity order for alarms. The 3D control plane uses one logical target map across rendering tiers. Touch input repaints immediately on page changes, and a tap from the overview frames the console without opening the phone drawer.
+
+The [console display review](docs/screenshots/redesign/console-display-review.jpg) shows the three display pages with values from a simulator run and a Blender close-up. The initial close-up revealed that the housing covered the top edge. Moving the mount 26 mm forward cleared the header and touch controls in both the render and the GLB ray checks.

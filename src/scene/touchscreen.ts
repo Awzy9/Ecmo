@@ -1,79 +1,151 @@
-// Draws the generic (non-proprietary) console display from LIVE engine outputs. Unavailable values are "—".
-import type { EngineOutputs } from '../engine/types.ts';
-import { fmt } from '../format.ts';
+// The generic display draws only existing simulator outputs and control settings.
+import type { AlarmState, EngineOutputs, MachineControls } from '../engine/types.ts';
+import { fmt, pct } from '../format.ts';
 
-/** Console screen pages. Page state is UI state of the display only; every value shown comes from engine state, every action changes a control input. */
+export const SCREEN_WIDTH = 730;
+export const SCREEN_HEIGHT = 500;
+/** Metres in console-local space; the tilt and setback keep the active area clear of the physical bezel. */
+export const SCREEN_MOUNT = {
+  x: 0, y: 0.07, z: 0.176, tilt: -0.2, faceOffset: 0.0155, width: 0.385, height: 0.2634,
+};
 export type Page = 'home' | 'settings' | 'alarms';
-export const PAGES: { id: Page; label: string }[] = [{ id: 'home', label: 'HOME' }, { id: 'settings', label: 'SETTINGS' }, { id: 'alarms', label: 'ALARMS' }];
-export type TouchAction = 'rpm-' | 'rpm+' | 'sweep-' | 'sweep+' | 'fdo2-' | 'fdo2+' | 'temp-' | 'temp+' | 'ack' | 'page-home' | 'page-settings' | 'page-alarms';
-export interface Target { id: TouchAction; x: number; y: number; w: number; h: number; glyph?: string }
-/** Touch targets in canvas pixels (730 x 500). */
-const TABS: Target[] = PAGES.map((p, i) => ({ id: `page-${p.id}` as TouchAction, x: 10 + i * 240, y: 446, w: 230, h: 48 }));
-const HOME: Target[] = [
-  // stacked 70 x 50 buttons at the right of the PUMP SPEED and SWEEP GAS tiles
-  { id: 'rpm+', x: 404, y: 58, w: 70, h: 50, glyph: '+' }, { id: 'rpm-', x: 404, y: 112, w: 70, h: 50, glyph: '−' },
-  { id: 'sweep+', x: 644, y: 58, w: 70, h: 50, glyph: '+' }, { id: 'sweep-', x: 644, y: 112, w: 70, h: 50, glyph: '−' },
-  { id: 'ack', x: 10, y: 392, w: 710, h: 48 }, ...TABS,
+export const PAGES: { id: Page; label: string }[] = [
+  { id: 'home', label: 'Overview' }, { id: 'settings', label: 'Settings' }, { id: 'alarms', label: 'Alarms' },
 ];
-const SETTINGS: Target[] = ['rpm', 'sweep', 'fdo2', 'temp'].flatMap((k, i): Target[] => [
-  { id: `${k}-` as TouchAction, x: 440, y: 58 + i * 96, w: 130, h: 84, glyph: '−' }, { id: `${k}+` as TouchAction, x: 580, y: 58 + i * 96, w: 130, h: 84, glyph: '+' },
+type Adjustment = 'rpm' | 'sweep' | 'fdo2' | 'temp';
+export type TouchAction = `${Adjustment}${'-' | '+'}` | 'ack' | `page-${Page}`;
+export interface Target { id: TouchAction; x: number; y: number; w: number; h: number; glyph?: string }
+
+const TABS: Target[] = PAGES.map((page, index) => ({ id: `page-${page.id}`, x: 12 + index * 238, y: 441, w: 230, h: 48 }));
+const HOME_ACK: Target = { id: 'ack', x: 12, y: 382, w: 706, h: 51 };
+const ALARMS_ACK: Target = { id: 'ack', x: 12, y: 355, w: 706, h: 78 };
+const HOME: Target[] = [
+  { id: 'rpm+', x: 405, y: 65, w: 74, h: 59, glyph: '+' },
+  { id: 'rpm-', x: 405, y: 130, w: 74, h: 59, glyph: '−' },
+  { id: 'sweep+', x: 642, y: 65, w: 74, h: 59, glyph: '+' },
+  { id: 'sweep-', x: 642, y: 130, w: 74, h: 59, glyph: '−' },
+  HOME_ACK, ...TABS,
+];
+const SETTINGS_ROWS = [
+  { key: 'rpm', label: 'Pump speed', unit: 'rpm', change: '±100 rpm', value: (c: MachineControls) => fmt(c.rpm, 0) },
+  { key: 'sweep', label: 'Sweep gas flow', unit: 'L/min', change: '±0.5 L/min', value: (c: MachineControls) => fmt(c.sweepLpm, 1) },
+  { key: 'fdo2', label: 'Blender FdO₂', unit: '%', change: '±5 percentage points', value: (c: MachineControls) => fmt(c.fdo2 * 100, 0) },
+  { key: 'temp', label: 'Water temperature', unit: '°C', change: '±1 °C', value: (c: MachineControls) => fmt(c.waterTempC, 1) },
+] as const;
+const settingsY = (index: number) => 62 + index * 93;
+const SETTINGS: Target[] = SETTINGS_ROWS.flatMap(({ key }, index): Target[] => [
+  { id: `${key}-`, x: 438, y: settingsY(index), w: 135, h: 84, glyph: '−' },
+  { id: `${key}+`, x: 583, y: settingsY(index), w: 135, h: 84, glyph: '+' },
 ]).concat(TABS);
-const ALARMS: Target[] = [{ id: 'ack', x: 10, y: 340, w: 710, h: 96 }, ...TABS];
-export const targetsFor = (page: Page): Target[] => (page === 'home' ? HOME : page === 'settings' ? SETTINGS : ALARMS);
-/** back-compat: the home page targets */
+const ALARMS: Target[] = [ALARMS_ACK, ...TABS];
+export const targetsFor = (page: Page) => page === 'home' ? HOME : page === 'settings' ? SETTINGS : ALARMS;
+/** Kept for callers that render the home page target map. */
 export const TOUCH_TARGETS = HOME;
-/** hit rectangles of buttons are padded by 4 canvas px (2 vertically) so near-misses between stacked buttons still land on the closer one */
-const PAD = 4;
-export const touchHit = (px: number, py: number, page: Page = 'home') => targetsFor(page).find((t) => px >= t.x - (t.glyph ? PAD : 0) && px <= t.x + t.w + (t.glyph ? PAD : 0) && py >= t.y - (t.glyph ? 2 : 0) && py <= t.y + t.h + (t.glyph ? 2 : 0))?.id ?? null;
-const SEV = { critical: '#ff4d4d', caution: '#ffc233', advisory: '#4cc3ff' } as const;
-export function drawScreen(g: CanvasRenderingContext2D, W: number, H: number, o: EngineOutputs, setRpm: number, sweepSet: number, fdo2: number, tempSet: number, blink: boolean, paused: boolean, page: Page = 'home') {
-  g.fillStyle = '#05090d'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#0d1a24'; g.fillRect(0, 0, W, 44);
-  g.fillStyle = '#7fd1ff'; g.font = '600 20px sans-serif'; g.textBaseline = 'middle';
-  g.fillText('EDUCATIONAL SIMULATION — NOT A MEDICAL DEVICE', 14, 22);
-  g.fillStyle = paused ? '#ffc233' : '#7bd88f'; g.textAlign = 'right'; g.fillText(paused ? 'PAUSED' : `t = ${o.time.toFixed(0)} s`, W - 14, 22); g.textAlign = 'left';
-  const tile = (x: number, y: number, w: number, h: number, label: string, value: string, unit: string, color: string, sub = '', padR = 0) => {
-    g.fillStyle = '#0f1d29'; g.fillRect(x, y, w, h); g.strokeStyle = '#1e3a4f'; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    g.fillStyle = '#7e93a5'; g.font = '16px sans-serif'; g.fillText(label, x + 10, y + 18);
-    g.fillStyle = color; g.font = '700 46px sans-serif'; g.fillText(value, x + 10, y + h / 2 + 12);
-    g.fillStyle = '#9fb3c4'; g.font = '16px sans-serif'; g.fillText(unit, x + 12, y + h - 14);
-    if (sub) { g.textAlign = 'right'; g.fillStyle = '#7e93a5'; g.fillText(sub, x + w - 10 - padR, y + h - 14); g.textAlign = 'left'; }
+
+export function touchHit(px: number, py: number, page: Page = 'home') {
+  return targetsFor(page).find(({ x, y, w, h, glyph }) => {
+    const dx = glyph ? 4 : 0;
+    const dy = glyph ? 2 : 0;
+    return px >= x - dx && px <= x + w + dx && py >= y - dy && py <= y + h + dy;
+  })?.id ?? null;
+}
+
+/** Canvas texture resolution can change independently of the button coordinate system. */
+export const touchHitUv = (u: number, v: number, page: Page) => touchHit(u * SCREEN_WIDTH, (1 - v) * SCREEN_HEIGHT, page);
+
+const COLOR = {
+  base: '#071310', header: '#0d201c', panel: '#122823', border: '#30554c',
+  body: '#f0f8f5', secondary: '#add1c8', accent: '#a3f3db', button: '#1b4d41',
+};
+const PRIORITY = { critical: 0, caution: 1, advisory: 2 };
+const SEVERITY = { critical: '#ffabab', caution: '#ffce88', advisory: '#93def8' };
+
+export function drawScreen(g: CanvasRenderingContext2D, o: EngineOutputs, controls: MachineControls, elapsed: number, blink: boolean, paused: boolean, page: Page = 'home') {
+  const rect = (x: number, y: number, w: number, h: number, fill: string, border = '') => {
+    g.beginPath();
+    g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 9);
+    g.fillStyle = fill; g.fill();
+    if (border) { g.strokeStyle = border; g.stroke(); }
   };
-  const s = o.sensed;
-  const btn = (t: Target) => { g.fillStyle = '#16314a'; g.fillRect(t.x, t.y, t.w, t.h); g.strokeStyle = '#2b5d86'; g.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1); g.fillStyle = '#9ad7ff'; g.font = `700 ${t.h > 60 ? 48 : 34}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.glyph!, t.x + t.w / 2, t.y + t.h / 2 + 1); g.textAlign = 'left'; };
-  const act = o.alarms.filter((a) => a.active);
-  const alarmLine = (a: (typeof act)[number], x: number, y: number, size: number) => {
-    const on = a.acknowledged || blink; g.fillStyle = on ? SEV[a.severity] : '#33414d'; g.fillRect(x, y - size / 2, size * 0.7, size * 0.7);
-    g.fillStyle = a.acknowledged ? '#8fa2b3' : '#fff'; g.font = `${size}px sans-serif`; g.fillText(`${a.label}${a.acknowledged ? '  (acknowledged)' : ''}`, x + size + 6, y);
+  const text = (value: string, x: number, y: number, size: number, color: string, width: number, weight = 500, align: CanvasTextAlign = 'left') => {
+    g.fillStyle = color; g.font = `${weight} ${size}px sans-serif`;
+    g.textAlign = align; g.textBaseline = 'middle';
+    g.fillText(value, x, y, width);
   };
+  const button = (t: Target, label = t.glyph ?? '', active = false) => {
+    rect(t.x, t.y, t.w, t.h, active ? COLOR.button : COLOR.header, active ? COLOR.accent : COLOR.border);
+    text(label, t.x + t.w / 2, t.y + t.h / 2, t.glyph ? 34 : 21, active ? COLOR.accent : COLOR.body, t.w - 14, 700, 'center');
+  };
+  const reading = (x: number, y: number, w: number, label: string, value: string, unit: string, aux = '') => {
+    rect(x, y, w, 77, COLOR.panel, COLOR.border);
+    text(label, x + 12, y + 17, 16, COLOR.secondary, w - 23, 600);
+    text(value, x + 12, y + 48, 29, COLOR.body, 88, 700);
+    text(unit, x + 103, y + 50, 15, COLOR.secondary, 60);
+    if (aux) text(aux, x + w - 10, y + 68, 13, COLOR.secondary, w - 20, 500, 'right');
+  };
+  const primary = (x: number, w: number, label: string, value: string, unit: string, note: string, sharedWithButtons: boolean) => {
+    const width = w - (sharedWithButtons ? 91 : 24);
+    rect(x, 62, w, 130, COLOR.panel, COLOR.border);
+    text(label, x + 12, 81, 18, COLOR.secondary, width, 600);
+    text(value, x + 12, 124, sharedWithButtons ? 42 : 57, COLOR.accent, width, 700);
+    text(unit, x + 12, 163, 17, COLOR.body, width);
+    text(note, x + 12, 181, 13, COLOR.secondary, width);
+  };
+
+  g.fillStyle = COLOR.base; g.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+  g.fillStyle = COLOR.header; g.fillRect(0, 0, SCREEN_WIDTH, 54);
+  text('VV ECMO', 13, 17, 20, COLOR.body, 200, 700);
+  text('EDUCATIONAL SIMULATION', 13, 40, 14, COLOR.accent, 270, 650);
+  text(paused ? 'Paused' : fmt(elapsed, 0, 's'), 716, 17, 20, paused ? '#ffce88' : COLOR.body, 132, 700, 'right');
+  text('Model time', 716, 40, 14, COLOR.secondary, 132, 500, 'right');
+
+  const alarms = o.alarms.filter((alarm) => alarm.active).sort((a, b) =>
+    PRIORITY[a.severity] - PRIORITY[b.severity] || +a.acknowledged - +b.acknowledged);
+  const pending = alarms.some((alarm) => !alarm.acknowledged);
+  const alarmLine = (a: AlarmState, x: number, y: number, maxWidth: number) => {
+    const color = SEVERITY[a.severity];
+    g.fillStyle = a.acknowledged || blink ? color : COLOR.border;
+    g.fillRect(x, y - 5, 8, 10);
+    text(a.severity.toUpperCase(), x + 18, y, 13, color, 82, 750);
+    text(`${a.label}${a.acknowledged ? ' · acknowledged' : ''}`, x + 108, y, 17, COLOR.body, maxWidth - 108, 600);
+  };
+
   if (page === 'home') {
-    tile(10, 54, 230, 112, 'BLOOD FLOW', fmt(s.flowLpm, 2), 'L/min', '#4be0a0', `set ${(setRpm / 1000).toFixed(2)} krpm`);
-    tile(250, 54, 230, 112, 'PUMP SPEED', fmt(o.rpmActual, 0), 'rev/min', '#7fd1ff', `set ${setRpm.toFixed(0)}`, 80);
-    tile(490, 54, 230, 112, 'SWEEP GAS', fmt(sweepSet, 1), 'L/min', '#e6edf3', `FdO₂ ${(fdo2 * 100).toFixed(0)} %`, 80);
-    tile(10, 176, 230, 100, 'P1  DRAINAGE', fmt(s.drainagePressure, 0), 'mmHg', s.drainagePressure < -100 ? '#ff4d4d' : '#e6edf3');
-    tile(250, 176, 230, 100, 'P2  PRE-OXYGENATOR', fmt(s.preOxPressure, 0), 'mmHg', '#e6edf3');
-    tile(490, 176, 230, 100, 'ΔP  OXYGENATOR', fmt(s.oxygenatorDp, 0), 'mmHg', s.oxygenatorDp > 60 ? '#ffc233' : '#e6edf3', `P3 ${fmt(s.postOxPressure, 0)}`);
-    tile(10, 286, 230, 96, 'SAT. PRE-OX (model)', o.preOx.so2 == null ? '—' : (100 * o.preOx.so2).toFixed(0), '%', '#e6edf3');
-    tile(250, 286, 230, 96, 'SAT. POST-OX (model)', o.postOx.so2 == null ? '—' : (100 * o.postOx.so2).toFixed(0), '%', '#e6edf3');
-    tile(490, 286, 230, 96, 'BLOOD TEMP', fmt(o.bloodTempPost, 1), '°C', '#e6edf3', `bath set ${tempSet.toFixed(1)}`);
-    for (const t of HOME) if (t.glyph) btn(t);
-    g.fillStyle = '#0d1a24'; g.fillRect(10, 392, W - 20, 48);   // alarm strip: tap to acknowledge
-    if (!act.length) { g.fillStyle = '#5a7183'; g.font = '18px sans-serif'; g.fillText('No active alarms', 24, 416); }
-    else act.slice(0, 2).forEach((a, i) => alarmLine(a, 24, 404 + i * 22, 17));
+    const s = o.sensed;
+    primary(12, 224, 'Blood flow', fmt(s.flowLpm, 2), 'L/min', 'Sensed flow', false);
+    primary(244, 237, 'Pump speed', fmt(o.rpmActual, 0), 'rpm', `Set ${fmt(controls.rpm, 0)}`, true);
+    primary(489, 229, 'Sweep gas', fmt(controls.sweepLpm, 1), 'L/min', `FdO₂ ${pct(controls.fdo2)}`, true);
+    reading(12, 200, 230, 'P1  Drainage', fmt(s.drainagePressure, 0), 'mmHg');
+    reading(250, 200, 230, 'P2  Pre-oxygenator', fmt(s.preOxPressure, 0), 'mmHg');
+    reading(488, 200, 230, 'Oxygenator ΔP', fmt(s.oxygenatorDp, 0), 'mmHg', `P3 ${fmt(s.postOxPressure, 0, 'mmHg')}`);
+    reading(12, 285, 230, 'Pre-oxygenator SO₂', pct(o.preOx.so2), '');
+    reading(250, 285, 230, 'Post-oxygenator SO₂', pct(o.postOx.so2), '');
+    reading(488, 285, 230, 'Post-oxygenator temp.', fmt(o.bloodTempPost, 1), '°C', `Bath ${fmt(controls.waterTempC, 1, '°C')}`);
+    for (const target of HOME) if (target.glyph) button(target);
+    rect(HOME_ACK.x, HOME_ACK.y, HOME_ACK.w, HOME_ACK.h, COLOR.header, COLOR.border);
+    if (alarms.length) {
+      alarmLine(alarms[0], 24, 408, 545);
+      const summary = pending ? 'ACK' : `${alarms.length} active`;
+      text(summary, 702, 408, 15, pending ? '#ffce88' : COLOR.secondary, 114, 750, 'right');
+    } else text('No active alarms', 25, 408, 18, COLOR.secondary, 650, 600);
   } else if (page === 'settings') {
-    const rows: [string, string, string][] = [['PUMP SPEED', setRpm.toFixed(0), 'rev/min  ·  ±100'], ['SWEEP GAS FLOW', sweepSet.toFixed(1), 'L/min  ·  ±0.5'], ['FdO₂ (BLENDER)', (fdo2 * 100).toFixed(0), '%  ·  ±5'], ['WATER TEMPERATURE', tempSet.toFixed(1), '°C  ·  ±1']];
-    rows.forEach(([label, value, unit], i) => {
-      const y = 58 + i * 96; g.fillStyle = '#0f1d29'; g.fillRect(10, y, 420, 84); g.strokeStyle = '#1e3a4f'; g.strokeRect(10.5, y + 0.5, 419, 83);
-      g.fillStyle = '#7e93a5'; g.font = '16px sans-serif'; g.fillText(label, 22, y + 18); g.fillStyle = '#7fd1ff'; g.font = '700 46px sans-serif'; g.fillText(value, 22, y + 56); g.fillStyle = '#9fb3c4'; g.font = '16px sans-serif'; g.fillText(unit, 230, y + 66);
+    SETTINGS_ROWS.forEach(({ label, value, unit, change }, index) => {
+      const y = settingsY(index);
+      rect(12, y, 416, 84, COLOR.panel, COLOR.border);
+      text(label, 25, y + 19, 17, COLOR.secondary, 390, 650);
+      text(value(controls), 25, y + 56, 34, COLOR.accent, 120, 700);
+      text(unit, 150, y + 56, 17, COLOR.body, 70);
+      text(change, 410, y + 56, 15, COLOR.secondary, 187, 500, 'right');
     });
-    for (const t of SETTINGS) if (t.glyph) btn(t);
+    for (const target of SETTINGS) if (target.glyph) button(target);
   } else {
-    g.fillStyle = '#0f1d29'; g.fillRect(10, 54, W - 20, 276);
-    if (!act.length) { g.fillStyle = '#5a7183'; g.font = '22px sans-serif'; g.fillText('No active alarms', 28, 90); }
-    else act.slice(0, 7).forEach((a, i) => alarmLine(a, 28, 80 + i * 36, 22));
-    g.fillStyle = act.some((a) => !a.acknowledged) ? '#5a3a00' : '#16314a'; g.fillRect(10, 340, W - 20, 96); g.strokeStyle = '#8a6a20'; g.strokeRect(10.5, 340.5, W - 21, 95);
-    g.fillStyle = '#ffd98a'; g.font = '700 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ACKNOWLEDGE ALARMS', W / 2, 388); g.textAlign = 'left';
+    rect(12, 62, 706, 285, COLOR.panel, COLOR.border);
+    text(`${alarms.length} active ${alarms.length === 1 ? 'alarm' : 'alarms'}`, 26, 82, 18, COLOR.secondary, 666, 700);
+    if (alarms.length) alarms.slice(0, 7).forEach((alarm, index) => alarmLine(alarm, 28, 115 + index * 34, 660));
+    else text('No active alarms', 26, 120, 23, COLOR.body, 666, 700);
+    rect(ALARMS_ACK.x, ALARMS_ACK.y, ALARMS_ACK.w, ALARMS_ACK.h, pending ? '#4b3119' : COLOR.header, pending ? '#edbc75' : COLOR.border);
+    text('Acknowledge alarms', SCREEN_WIDTH / 2, 394, 25, pending ? '#ffe3b1' : COLOR.secondary, 620, 750, 'center');
   }
-  for (const t of TABS) { const on = t.id === `page-${page}`; g.fillStyle = on ? '#1d4a6b' : '#0d1a24'; g.fillRect(t.x, t.y, t.w, t.h); g.strokeStyle = on ? '#4dd0ff' : '#1e3a4f'; g.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1); g.fillStyle = on ? '#e6f6ff' : '#8fa8bb'; g.font = '700 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PAGES.find((p) => `page-${p.id}` === t.id)!.label, t.x + t.w / 2, t.y + t.h / 2 + 1); g.textAlign = 'left'; }
-  g.textBaseline = 'middle';
+
+  TABS.forEach((target, index) => button(target, PAGES[index].label, target.id === `page-${page}`));
 }

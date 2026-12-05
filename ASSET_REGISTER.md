@@ -89,3 +89,7 @@ Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node
 | Scene lighting and render tiers | `src/scene/Scene.tsx`, `quality.ts`, `concepts.ts` | Existing CC0 HDR environment, softened clinical floor, optional reflections, directional shadows and a low-cost contact texture on phones. Pixel count is budgeted by tier. Tube tessellation and transparent-material passes also vary by tier. |
 
 ELSO’s console equipment register and the apparatus photographs in Condello et al., *Journal of Cardiothoracic Surgery* (2023), article 95, informed the general relationship between console, exposed disposable path, sensors and wheeled supports. The equipment arrangement, enclosure and display are original. Rebuild the chassis with `blender -b -P tools/blender/build_assets.py -- trolley`.
+
+### Touchscreen clearance follow-up
+
+The console touchscreen mount sits 26 mm farther forward on the existing housing. The GLB enclosure and bezel geometries and the screen aspect ratio are preserved. Ray checks use the exported enclosure and bezel to confirm that the header and each control centre are visible from the console preset and a second close-up angle.
