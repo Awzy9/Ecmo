@@ -9,11 +9,12 @@ import { steady, rpmForFlow } from './helpers.ts';
 afterAll(() => flush('pulse'));
 const ref = JSON.parse(readFileSync('docs/validation/pulse_reference.json', 'utf8')).scenarios.SchmidtEtAl_PumpFlow as { ecmo_flow_lpm: number; aorta_po2: number; aorta_pco2: number; sao2: number }[];
 const pf = ref.filter((r) => r.ecmo_flow_lpm > 0);   // 5.8, 4.6, 3.5, 2.4 L/min
+// Sweep 10 L/min, sweep FdO2 1.0 = the settings in the Pulse scenario file (corrected from 6 after the first run; see VALIDATION.md amendment log 2026-12-05).
 const mean = { ht: 172, wt: 85, hb: 8.0, qs: 0.77, ci: 3.3 };   // same published-cohort mean patient and nominal recirculation 0.10 as H5 (not tuned)
 const model = (flow: number) => {
   const bs = Math.sqrt((mean.ht * mean.wt) / 3600), co = mean.ci * bs, vo2 = 130 * bs;
   const lab = { cardiacOutputLpm: co, shunt: mean.qs, hb: mean.hb, vo2, vco2: 0.8 * vo2, fio2: 0.5, minuteVentilationLpm: 4, deadSpaceFraction: 0.6, lungFunction: 0.5, recirculation: 0.1 };
-  return steady(lab, { rpm: rpmForFlow(lab, flow), sweepLpm: 6, fdo2: 1 }).o.arterial;
+  return steady(lab, { rpm: rpmForFlow(lab, flow), sweepLpm: 10, fdo2: 1 }).o.arterial;
 };
 describe('U  independent-model trend comparison (Pulse 4.4.0)', () => {
   it('U1–U3 pump-flow reduction: same direction as Pulse', () => {
