@@ -155,6 +155,18 @@
    "errPct": null,
    "tol": "boolean",
    "pass": true
+  },
+  {
+   "id": "I14",
+   "title": "Problem report: right destination, bounded size, technical context only, no-patient-data notice",
+   "cls": "IDENT",
+   "unit": "",
+   "source": "Owner request (user problem-report area)",
+   "expected": "true",
+   "actual": "true",
+   "errPct": null,
+   "tol": "boolean",
+   "pass": true
   }
  ],
  "series": []

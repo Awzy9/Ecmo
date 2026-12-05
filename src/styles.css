@@ -111,3 +111,11 @@ body{margin:0}
 @media(max-width:700px) and (max-height:650px){.mobile-brand{font-size:14px}.reading strong{font-size:14px}}
 @media(pointer:coarse){.keyboard-instructions{display:none}.touch-instructions{display:inline}}
 @media(prefers-reduced-motion:reduce){.btn,.sel{transition:none}}
+/* report dialog */
+.modal-back{position:fixed;inset:0;z-index:100;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:92dvh;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px;color:var(--tx);box-shadow:0 18px 50px #000b}
+.modal h2{margin:0;font-size:17px}.modal label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.modal textarea,.modal .sel{background:#0d151c;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px sans-serif;width:100%;box-sizing:border-box}
+.modal .opt{opacity:.7}.modal-actions{display:flex;gap:8px;flex-wrap:wrap}.modal-actions .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.modal-actions a[aria-disabled=true]{opacity:.45;pointer-events:none}.rp-pre{white-space:pre-wrap;font-size:11px;color:var(--mut);background:#0d151c;border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 0}
+.modal .note{font-size:12px;margin:0}.modal a{color:var(--ui-accent)}

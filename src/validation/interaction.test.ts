@@ -172,3 +172,18 @@ describe('I  validation panel completeness', () => {
     bool({ id: 'I13', title: `Validation tab and report generator both cover all ${files.length} result files`, cls: 'IDENT', unit: '', source: 'Review request 8 (counts must match the report)' }, missingPanel.length === 0 && missingGen.length === 0, `panel misses: ${missingPanel.join(', ')}; generator misses: ${missingGen.join(', ')}`);
   });
 });
+
+import { buildReport, REPO_URL } from '../ui/reportIssue.ts';
+describe('I  problem-report builder', () => {
+  it('I14 the report links to the project issue tracker, clips long text, attaches only technical context and a no-patient-data notice', () => {
+    const ctx = { build: 'abc1234', time: '2026-12-05T00:00:00Z', userAgent: 'UA', viewport: '390x844', pixelRatio: 3, camera: 'overview', selected: null, look: 'a', simTimeS: 12, controls: { rpm: 3200, clampDrain: false } };
+    const r = buildReport('Visual or 3D problem', 'x'.repeat(5000), 'y', ctx);
+    const bad: string[] = [];
+    if (!r.url.startsWith(`${REPO_URL}/issues/new?`)) bad.push('url target');
+    if (r.body.length > 4000) bad.push('text not clipped');
+    if (!/rpm=3200/.test(r.body) || !/390x844/.test(r.body)) bad.push('context missing');
+    if (!/do not include patient information/i.test(r.body)) bad.push('notice missing');
+    if (/[\w.]+@[\w.]+|password/i.test(r.body)) bad.push('unexpected personal-data field');
+    bool({ id: 'I14', title: 'Problem report: right destination, bounded size, technical context only, no-patient-data notice', cls: 'IDENT', unit: '', source: 'Owner request (user problem-report area)' }, bad.length === 0, bad.join('; '));
+  });
+});

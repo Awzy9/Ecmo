@@ -7,7 +7,7 @@
 |---|---|
 | Realistic interactive 3D console (procedural PBR; pump head, oxygenator, blender, heater-cooler, sensors, clamps, trolley, display) | Done (procedural; visual quality can still improve — see ROADMAP). Screenshots in `docs/screenshots/` |
 | Centrifugal pump + oxygenator circuit; RPM, sweep, FdO₂, temperature, clamps, alarm acknowledge | Done; all drive the engine |
-| Verified VV transparent model | 8 result files / 123 recorded checks (`npm run validate`, 2026-12-05): 114 pass, **9 declared KNOWN FAILS** (F4a, H5a, H5b, H5m, H5n, H7, R4, R6b, A7), 0 unexpected fails (`docs/validation/VALIDATION_REPORT.md`) |
+| Verified VV transparent model | 8 result files / 124 recorded checks (`npm run validate`, 2026-12-05): 115 pass, **9 declared KNOWN FAILS** (F4a, H5a, H5b, H5m, H5n, H7, R4, R6b, A7), 0 unexpected fails (`docs/validation/VALIDATION_REPORT.md`) |
 | Live circuit pressures, blood gases, interactive graphs | Done (4 selectable graphs, hover read-out, reference twin overlay) |
 | Component click panels, exploded + cutaway views | Done for oxygenator and pump head (exploded/cutaway); click panels for 24 components |
 | Physiology lab (sliders), time control (pause / 1–20× / reset / compare) | Done |
@@ -165,3 +165,7 @@ Review (concept B best base, borrow A's KPI cards and C's simple operate sheet; 
 
 ## Constant-size 3D labels
 Labels no longer scale with camera distance (removed drei `distanceFactor`): at the Pump head view the P1 label had grown to cover the pump. Now 12 px everywhere; overlap handling (labelDeclutter) still applies.
+
+## Report a problem
+- "Report a problem" button (desktop toolbar; "View tools" menu on phones) opens a dialog: problem type, what happened, what was expected, plus an expandable preview of the technical context attached (build id, browser, viewport, camera/selection, simulated time, machine controls). No personal data field; a notice asks users not to enter patient or clinical information and not to use it for real medical questions.
+- The app sends nothing by itself: "Open GitHub issue" opens a prefilled public issue on the project repository (needs a free GitHub account), or the user copies the text. Tests: I14 (builder), E19 (dialog flow). The `user-report` label in the link is ignored by GitHub unless the label exists.

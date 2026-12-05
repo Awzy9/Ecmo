@@ -6,6 +6,7 @@ import { Graphs } from './ui/Graphs.tsx';
 import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
 import { getView } from './sim/context.tsx';
+import { ReportDialog } from './ui/ReportDialog.tsx';
 import { declutterLabels } from './scene/labelDeclutter.ts';
 
 /** Keyboard path for every machine control: [ / ] choose a control, ↑/→ and ↓/← adjust (Shift = fine), Space/Enter toggles a clamp, A acknowledges alarms, Esc clears. */
@@ -47,7 +48,7 @@ function useLayout() {
   return { collapsed, setCollapsed, width, full, toggleFull, drag, setWidth };
 }
 
-function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
+function Toolbar({ L, onReport }: { L: ReturnType<typeof useLayout>; onReport: () => void }) {
   const v = useView();
   const phone = usePhone();
   const chooseLook = (look: 'a' | 'b' | 'c') => {
@@ -65,6 +66,7 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
           case 'cutaway': setView({ cutaway: !v.cutaway }); break;
           case 'focus': if (v.selected) setView({ focus: !v.focus }); break;
           case 'labels': setView({ labels: !v.labels }); break;
+          case 'report': onReport(); break;
           case 'a': case 'b': case 'c': chooseLook(e.target.value); break;
         }
       }}>
@@ -73,6 +75,7 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
         <option value="cutaway">{v.cutaway ? 'Close cutaway' : 'Cutaway'}</option>
         <option value="focus" disabled={!v.selected}>{v.focus ? 'Exit focus' : 'Focus selected part'}</option>
         <option value="labels">{v.labels ? 'Hide labels' : 'Show labels'}</option>
+        <option value="report">Report a problem</option>
         <optgroup label="Appearance"><option value="a">Clinical lab</option><option value="b">Dark studio</option><option value="c">Teaching overlay</option></optgroup>
       </select>
       <button className="btn" aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)}>{L.collapsed ? 'Exit operate' : 'Operate'}</button>
@@ -88,6 +91,7 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
       <button className={`btn ${v.labels ? 'on' : ''}`} onClick={() => setView({ labels: !v.labels })}>Labels</button>
       <button className={`btn ${L.collapsed ? '' : 'on'}`} aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)} title="Show or hide the side panel (more room for the machine)">Panel</button>
       <button className={`btn ${L.full ? 'on' : ''}`} aria-pressed={L.full} onClick={L.toggleFull} title="Full-screen mode">Full screen</button>
+      <button className="btn" onClick={onReport} title="Tell us about something wrong, confusing or broken">Report a problem</button>
     </div>
   );
 }
@@ -105,7 +109,7 @@ function TimeBar({ sim }: { sim: SimController }) {
 }
 export function App() {
   const sim = useMemo(() => new SimController(), []);
-  useMachineKeyboard(sim); const L = useLayout(); const phone = usePhone(); const [bannerOpen, setBannerOpen] = useState(false);
+  useMachineKeyboard(sim); const L = useLayout(); const phone = usePhone(); const [bannerOpen, setBannerOpen] = useState(false); const [reporting, setReporting] = useState(false);
   useEffect(() => { // optional deep-link to a view, e.g. ?cam=pump&explode=1&cutaway=1&select=oxygenator (used for documentation screenshots)
     const q = new URLSearchParams(location.search); const cam = q.get('cam');
     setView({ ...(cam ? { camera: cam } : {}), explode: q.get('explode') === '1', cutaway: q.get('cutaway') === '1', selected: q.get('select') });
@@ -116,11 +120,12 @@ export function App() {
     <SimCtx.Provider value={sim}>
       <div className={`app ${L.collapsed ? 'nopanel' : ''} ${phone && L.collapsed ? 'operate' : ''}`} style={{ ['--side' as string]: `${L.width}px` }}>
         <div className={`banner ${bannerOpen ? 'open' : ''}`}><span className="mobile-brand">ECMO <span>3D LAB</span></span><b>Educational simulation only.</b><span className="b-short"> Fictional model · <b>not clinically validated</b>. <button className="linkbtn" onClick={() => setBannerOpen(!bannerOpen)} aria-expanded={bannerOpen}>{bannerOpen ? 'Less' : 'More'}</button></span><span className="b-long"> Fictional physiology and a generic machine — not a medical device, not connected to any equipment, and never a source of patient-specific recommendations. <b>Not clinically validated</b>; independent ECMO physician and perfusionist review is required before any public release.</span></div>
-        <div className="stage"><Toolbar L={L} /><div className="scene-viewport"><Scene /></div><TimeBar sim={sim} /></div>
+        <div className="stage"><Toolbar L={L} onReport={() => setReporting(true)} /><div className="scene-viewport"><Scene /></div><TimeBar sim={sim} /></div>
         {!L.collapsed && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}
         {!L.collapsed && <SidePanel />}
         {!phone && <Graphs />}
       </div>
+      {reporting && <ReportDialog onClose={() => setReporting(false)} />}
     </SimCtx.Provider>
   );
 }

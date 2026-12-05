@@ -227,3 +227,18 @@ test('E18 labels never overlap: with labels on, no two visible tags intersect (d
     }), { timeout: 15000 }).toBe(0);
   }
 });
+
+test('E19 report a problem: dialog opens, needs a description, builds a GitHub issue link with technical context, Escape closes', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Report a problem' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Report a problem' }); await expect(dlg).toBeVisible();
+  const open_ = dlg.locator('a.btn', { hasText: 'Open GitHub issue' });
+  await expect(open_).toHaveAttribute('aria-disabled', 'true');
+  await dlg.getByLabel('What happened').fill('The P1 label overlaps the pump at close range');
+  await expect(open_).not.toHaveAttribute('aria-disabled', 'true');
+  const href = (await open_.getAttribute('href'))!; const u = new URL(href);
+  expect(u.origin + u.pathname).toBe('https://github.com/Awzy9/Ecmo/issues/new');
+  expect(u.searchParams.get('body')).toContain('Technical context'); expect(u.searchParams.get('body')).toContain('Machine controls: rpm=');
+  expect(u.searchParams.get('title')).toContain('P1 label overlaps');
+  await page.keyboard.press('Escape'); await expect(dlg).toBeHidden();
+});
