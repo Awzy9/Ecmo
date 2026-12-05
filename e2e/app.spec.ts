@@ -136,3 +136,43 @@ test('E11 traces the circuit on a phone while keeping the measurement drawer clo
   await expect(guide.getByRole('button', { name: 'Overview' })).toBeDisabled();
   expect(await ctl(page)).toEqual(controls);
 });
+
+test('first-run tutorial guides phone inspection without adjusting the simulation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const start = page.getByRole('button', { name: 'Start here' });
+  const camera = page.getByRole('combobox', { name: 'Camera view' });
+  const guide = page.getByRole('region', { name: 'Find your way around' });
+  await expect(start).toHaveAttribute('aria-expanded', 'false');
+  await expect(start).toHaveClass(/\bon\b/);
+  const before = await ctl(page);
+
+  await start.click();
+  await expect(guide).toBeVisible();
+  const next = page.locator('#getting-started').getByRole('button', { name: 'Next' });
+  await next.click();
+  await expect(camera).toHaveValue('console');
+  await next.click();
+  await expect(page.getByRole('region', { name: 'Blood circuit guide' })).toBeVisible();
+  await next.click();
+  await expect(camera).toHaveValue('oxygenator');
+  await expect(page.getByRole('button', { name: 'Cutaway', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(camera).toHaveValue('circuit');
+  await next.click();
+  await next.click();
+  await expect(camera).toHaveValue('blender');
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(start).toBeFocused();
+  expect(await ctl(page)).toEqual(before);
+
+  await page.reload();
+  await expect(start).not.toHaveClass(/\bon\b/);
+  await camera.selectOption('pump');
+  await start.click();
+  await expect(guide).toBeVisible();
+  await page.getByRole('button', { name: 'Skip tutorial' }).click();
+  await expect(camera).toHaveValue('pump');
+  await expect(page.locator('#getting-started')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

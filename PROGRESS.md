@@ -165,3 +165,9 @@ The [assembly review](docs/screenshots/redesign/assembly-inspection-blender.jpg)
 The bay now supports the drainage, pump-outlet and return tubing on a removable-looking organizer with a rear mounting plate, clearances, lined saddles and visible fasteners. The console has a recessed graphite control panel with a teal seam, separate rotary and acknowledge collars, and permanent labels. The scene still uses the existing circuits, sensor locations, touchscreen and simulation controls.
 
 The [hardware review render](docs/screenshots/redesign/workstation-hardware-review.jpg) shows both assemblies using their exported meshes. The console label was moved beside the dial after the first render showed partial overlap. Geometry checks confirm that rays across the tubing envelopes remain clear, each saddle stays open, and both the display and control faces remain accessible past the console housing. Both added GLBs have closed shells.
+
+### First-run guide and gas module
+
+The Start here button opens a five-step walkthrough and highlights the entry point until the learner finishes or skips. Each step sets up a machine view so the learner can try the controls, trace the blood path and open the oxygenator cutaway. The guide leaves simulator inputs under the learner's control. It can be replayed at any time.
+
+The [gas blender review](docs/screenshots/redesign/gas-blender-review.jpg) shows the exported housing and flowmeter frame assembled in Blender with the two existing rotary knobs. The review led to bringing the flowmeter scale forward onto a raised strip so it clears the white housing.

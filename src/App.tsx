@@ -6,6 +6,7 @@ import { INFO } from './info/components.ts';
 import { fmt } from './format.ts';
 import { Graphs } from './ui/Graphs.tsx';
 import { CircuitGuide } from './ui/CircuitGuide.tsx';
+import { GettingStarted, useGettingStarted } from './ui/GettingStarted.tsx';
 import { SidePanel, usePhone } from './ui/Panels.tsx';
 import { MACHINE_CONTROLS, adjustControl, cycleControl, acknowledgeAlarms, type MachineControlId } from './sim/machineKeys.ts';
 import { getView } from './sim/context.tsx';
@@ -173,6 +174,8 @@ export function App() {
   const sim = useMemo(() => new SimController(), []);
   useMachineKeyboard(sim); const L = useLayout(); const phone = usePhone(); const [bannerOpen, setBannerOpen] = useState(false);
   const [alarmRequest, setAlarmRequest] = useState(0);
+  const tutorial = useGettingStarted();
+  const tutorialActive = tutorial.index !== null;
   useEffect(() => { // optional deep-link to a view, e.g. ?cam=pump&explode=1&cutaway=1&select=oxygenator (used for documentation screenshots)
     const q = new URLSearchParams(location.search); const cam = q.get('cam');
     setView({ ...(cam && Object.hasOwn(CAMERAS, cam) ? { camera: cam } : {}), explode: q.get('explode') === '1', cutaway: q.get('cutaway') === '1', selected: q.get('select') });
@@ -184,6 +187,9 @@ export function App() {
         <header className="lab-header">
           <div className="lab-brand"><span className="brand-mark" aria-hidden="true" /><div><h1>ECMO 3D Lab</h1><p>VV circuit workstation</p></div></div>
           <div className="header-actions">
+            <button type="button" className={`btn tutorial-trigger ${tutorial.seen && !tutorialActive ? '' : 'on'}`}
+              ref={tutorial.trigger} aria-expanded={tutorialActive} aria-controls={tutorialActive ? 'getting-started' : undefined}
+              onClick={() => tutorialActive ? tutorial.close(true) : tutorial.start()}>Start here</button>
             <button className="notice" aria-expanded={bannerOpen} onClick={() => setBannerOpen(!bannerOpen)}>Educational simulation only.</button>
             <AlarmStatus onOpen={() => { L.setCollapsed(false); if (L.full) L.toggleFull(); setAlarmRequest((value) => value + 1); }} />
           </div>
@@ -191,11 +197,12 @@ export function App() {
         </header>
         <main className="workspace">
           <div className="stage"><SceneBoundary><Scene /></SceneBoundary><Toolbar L={L} /><TimeBar sim={sim} /></div>
+          {tutorial.index !== null && <GettingStarted index={tutorial.index} go={tutorial.go} close={tutorial.close} />}
           <CircuitGuide />
           <MonitorStrip />
         </main>
         {!phone && !L.collapsed && !L.full && <div className="splitter" role="separator" aria-orientation="vertical" aria-label="Resize side panel" onPointerDown={L.drag} onDoubleClick={() => L.setWidth(400)} />}
-        {(phone || !L.collapsed) && <SidePanel alarmRequest={alarmRequest} />}
+        {(phone || !L.collapsed) && <SidePanel alarmRequest={alarmRequest} tutorialActive={tutorialActive} />}
         {!phone && <Graphs />}
       </div>
     </SimCtx.Provider>

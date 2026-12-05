@@ -310,7 +310,7 @@ function Blender({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
       <Knob id="sweep-knob" position={[0.0, 0.0, 0.075]} value={ctl.sweepLpm} min={0} max={15} sens={0.04} mats={mats} scale={0.8} onChange={(v) => sim.setControls({ sweepLpm: Math.round(v * 10) / 10 })} label={`SWEEP ${ctl.sweepLpm.toFixed(1)}`} />
       <Part id="flowmeter" position={[0.11, 0, 0.082]}>
         <Glb file="flowmeter_frame" mats={mats} />
-        <mesh material={mats.clear}><cylinderGeometry args={[0.0135, 0.0135, 0.164, 28, 1, true]} /></mesh>
+        <mesh material={mats.clear}><cylinderGeometry args={[0.0135, 0.0105, 0.164, 28, 1, true]} /></mesh>
         <mesh ref={ball} position={[0, -0.06, 0]} material={mats.chrome} castShadow><sphereGeometry args={[0.0085, 24, 16]} /></mesh>
       </Part>
     </group>

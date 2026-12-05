@@ -319,7 +319,7 @@ const TABS = [
 ] as const;
 type PanelTab = typeof TABS[number]['id'];
 
-export function SidePanel({ alarmRequest }: { alarmRequest: number }) {
+export function SidePanel({ alarmRequest, tutorialActive }: { alarmRequest: number; tutorialActive: boolean }) {
   const phone = usePhone();
   const [tab, setTab] = useState<PanelTab>('machine');
   const [drawer, setDrawer] = useState<'closed' | 'half' | 'expanded'>('closed');
@@ -330,10 +330,11 @@ export function SidePanel({ alarmRequest }: { alarmRequest: number }) {
   useEffect(() => {
     if (selected && previous.current !== selected) {
       setTab((current) => current === 'tour' ? current : 'inspect');
-      if (phone && camera !== 'circuit') setDrawer((current) => current === 'closed' ? 'half' : current);
+      if (phone && !tutorialActive && camera !== 'circuit') setDrawer((current) => current === 'closed' ? 'half' : current);
     }
     previous.current = selected;
-  }, [selected, phone, camera]);
+  }, [selected, phone, camera, tutorialActive]);
+  useEffect(() => { if (tutorialActive) setDrawer('closed'); }, [tutorialActive]);
   useEffect(() => {
     if (alarmRequest) {
       setTab('machine');

@@ -71,7 +71,7 @@ Everything else still comes from `tools/blender/build_assets.py`. Rebuild: `node
 | GLB | Origin | Dimensions / status |
 |---|---|---|
 | `cannula_drain.glb`, `cannula_return.glb` | Blender primitives (build_assets.py); generic tapered tube with side-hole pattern | Lengths/diameters are **assumptions** (generic adult cannula scale), not a manufacturer shape. Open ends (boundary edges) are intentional: lumen openings. |
-| `flowmeter_frame.glb` | Blender primitives; generic gas-flowmeter housing | Assumed dimensions; open back face (boundary edges) not visible from the front. |
+| `flowmeter_frame.glb` | Blender primitives; generic gas-flowmeter housing | Assumed dimensions; raised scale strip and ferrules around the existing float assembly. |
 | `oxy_core.glb` | Blender primitives; hollow-fibre bundle stand-in (instanced/textured fibre look) | Illustrative internals, **not** an engineering model of fibre geometry; assumed radii. |
 | `pump_base.glb` | Blender primitives; centrifugal pump drive base | Assumed dimensions; open underside. |
 | `screen_frame.glb` | Blender primitives; touchscreen bezel | Assumed dimensions; contains 4 non-manifold edges (position-weld artefact of touching shells; Blender-side mesh is closed) — flagged by test A7. |
@@ -102,3 +102,9 @@ The pump cutaway sections the clear cover and retains the complete impeller. The
 
 - `circuit_organizer.glb` adds a bay-mounted rail, forward standoffs and three open polymer saddles with padded liners. The saddle centres and axes come from the existing drain, pump-to-oxygenator and return curves. The organizer carries no control inputs and changes no circuit dimensions. Regenerate with `node --experimental-strip-types tools/build-circuit-organizer.mjs`.
 - `console_fascia.glb` mounts a graphite panel with a teal seam, brushed collars and permanent pump speed and alarm acknowledge markings over the existing shell. The control centres and screen placement are preserved. Regenerate with `blender -b --python-exit-code 1 -P tools/blender/build_assets.py -- console_fascia`.
+
+### Gas blender and sweep flowmeter
+
+- `blender_unit.glb` adds a graphite control panel, FdO₂ and sweep legends, metal knob surrounds and hex fittings around the existing connector centres. The panel and fittings are original Blender geometry with assumed dimensions.
+- `flowmeter_frame.glb` adds end ferrules, side guards and a raised scale strip. The unnumbered graduations span the existing illustrative linear float travel. The tapered transparent tube and live float are assembled in `Machine.tsx`.
+- Regenerate both GLBs with `blender -b --python-exit-code 1 -P tools/blender/build_assets.py -- blender_unit flowmeter_frame`.

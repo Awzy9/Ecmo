@@ -190,6 +190,22 @@ def console_body():
     for i in range(10):  # vents
         o.append(rbox(f'v{i}', (0.012, 0.004, 0.09), 'steel_dark', (-W / 2 + 0.05 + i * 0.01, D / 2 + 0.001, 0.12), 0.0012, 1))
     return [join(o, 'console_body')]
+def front_label(wording, size, position, material='white'):
+    data = bpy.data.curves.new(wording, 'FONT')
+    data.body = wording
+    data.align_x = 'CENTER'
+    data.size = size
+    data.extrude = .00024
+    label = link(bpy.data.objects.new(wording, data))
+    label.location = position
+    label.rotation_euler.x = math.pi / 2
+    bpy.context.view_layer.objects.active = label
+    label.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    label = bpy.context.object
+    label.select_set(False)
+    return finish(label, material, False)
+
 def console_fascia():
     """Console-local control panel. The pump and acknowledge control centres stay as mounted."""
     pieces = [
@@ -214,20 +230,7 @@ def console_fascia():
         ('PUMP RPM', -0.166, -0.190, .010),
         ('ALARM ACK', 0.167, -0.236, .010),
     ):
-        data = bpy.data.curves.new(wording, 'FONT')
-        data.body = wording
-        data.align_x = 'CENTER'
-        data.size = size
-        data.extrude = .00024
-        label = link(bpy.data.objects.new(wording, data))
-        label.location = (x, -0.161, z)
-        label.rotation_euler.x = math.pi / 2
-        bpy.context.view_layer.objects.active = label
-        label.select_set(True)
-        bpy.ops.object.convert(target='MESH')
-        label = bpy.context.object
-        label.select_set(False)
-        pieces.append(finish(label, 'white', False))
+        pieces.append(front_label(wording, size, (x, -0.161, z)))
     return [join(pieces, 'console_fascia')]
 
 def screen_frame():
@@ -281,16 +284,52 @@ def cannula(kind):
     return [join(o, 'cannula_' + kind)]
 def blender_unit():
     W, D, H = 0.34, 0.15, 0.2
-    o = [rbox('body', (W, D, H), 'body', (0, 0, 0), 0.014, 5), rbox('top', (W + 0.004, D + 0.004, 0.014), 'accent', (0, 0, H / 2 - 0.003), 0.005, 3),
-         rbox('face', (W - 0.04, 0.006, H - 0.05), 'body_dark', (0, -D / 2 - 0.001, -0.005), 0.004, 2)]
-    for sx in (-0.15, 0.15):
-        o.append(barb(f'in{sx}', 0.006, 0.04, 'steel', (sx, D / 2, -0.04), (-math.pi / 2, 0, 0), 2))
-    o.append(barb('out', 0.0065, 0.04, 'steel', (0.0, D / 2, 0.05), (-math.pi / 2, 0, 0), 2))
-    return [join(o, 'blender_unit')]
+    front = (math.pi / 2, 0, 0)
+    pieces = [
+        rbox('enclosure', (W, D, H), 'body', (0, 0, 0), .014, 5),
+        rbox('top_seam', (W + .004, D + .004, .014), 'accent', (0, 0, H / 2 - .003), .005, 3),
+        rbox('panel_gasket', (.219, .005, .162), 'rubber', (-.05, -.075, 0), .002, 3),
+        rbox('control_fascia', (.212, .008, .154), 'body_dark', (-.05, -.076, 0), .003, 3),
+        rbox('header_rule', (.18, .003, .002), 'accent', (-.05, -.081, .041), .0007, 2),
+        rbox('connector_panel', (.326, .010, .139), 'body_dark', (0, .072, .004), .004, 3),
+    ]
+    # The flange is outside the mounted 0.8-scale control's rotating skirt.
+    collar = [(.0385, -.003), (.042, -.003), (.044, -.001),
+              (.044, .001), (.042, .001), (.0385, .001), (.0385, -.003)]
+    for x, wording in ((-.1, 'FdO₂'), (0, 'SWEEP')):
+        pieces.append(lathe('control_collar', collar, 'steel_dark', 40, (x, -.082, 0), front))
+        pieces.append(front_label(wording, .014, (x, -.081, .052)))
+    pieces.append(front_label('GAS BLENDER', .009, (-.05, -.081, -.062)))
+    for x in (-.145, .045):
+        for z in (-.059, .060):
+            pieces.append(cyl('fastener', .0032, .002, 'steel', (x, -.081, z), front, 14))
+    # Keep the established connector centres and hose-seating surfaces.
+    for x, z, radius in ((-.15, -.04, .006), (.15, -.04, .006), (0, .05, .0065)):
+        axis = (-math.pi / 2, 0, 0)
+        pieces.append(cyl('bulkhead_hex', .011, .008, 'steel_dark', (x, .081, z), axis, 6))
+        pieces.append(barb('hose_barb', radius, .04, 'steel', (x, D / 2, z), axis, 2))
+    return [join(pieces, 'blender_unit')]
+
 def flowmeter_frame():
-    o = [rbox('plate', (0.04, 0.008, 0.18), 'body_dark', (0, 0.012, 0), 0.003, 2), cyl('capt', 0.0185, 0.012, 'steel', (0, 0, 0.088), (0, 0, 0), 28), cyl('capb', 0.0185, 0.012, 'steel', (0, 0, -0.088), (0, 0, 0), 28)]
-    for k in range(7): o.append(rbox(f'tick{k}', (0.012 if k % 2 == 0 else 0.007, 0.002, 0.0016), 'white', (0.02, 0.006, -0.066 + k * 0.022), 0.0003, 1))
-    return [join(o, 'flowmeter_frame')]
+    pieces = [
+        rbox('backplate', (.061, .008, .186), 'body_dark', (.0045, .012, 0), .003, 3),
+        rbox('scale_strip', (.012, .018, .169), 'body_dark', (.028, 0, 0), .002, 3),
+    ]
+    for side in (-1, 1):
+        pieces.append(rbox('guard_rail', (.005, .023, .173), 'accent',
+                           (side * .020, .003, 0), .002, 3))
+        z = side * .087
+        pieces.append(cyl('end_ferrule', .0185, .014, 'steel', (0, 0, z), segs=28, bevel=.001))
+        pieces.append(cyl('seal_collar', .0154, .004, 'rubber', (0, 0, side * .080), segs=28))
+    # The frame matches the simulator's existing simplified linear 0–15 L/min float travel.
+    for tick in range(7):
+        z = -.06 + tick * .02
+        width = .0045 if tick % 2 == 0 else .003
+        pieces.append(rbox('scale_tick', (width, .002, .001), 'white',
+                           (.027, -.010, z), .0002, 1))
+    pieces.append(front_label('L/min', .005, (.028, -.010, .074)))
+    return [join(pieces, 'flowmeter_frame')]
+
 def heater():
     W, D, H = 0.3, 0.32, 0.22
     o = [rbox('body', (W, D, H), 'body', (0, 0, 0), 0.016, 5), rbox('top', (W - 0.04, D - 0.04, 0.012), 'body_dark', (0, 0, H / 2), 0.004, 2), rbox('panel', (W - 0.05, 0.006, 0.12), 'body_dark', (0, -D / 2 - 0.001, 0.02), 0.004, 2),
