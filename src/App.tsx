@@ -68,7 +68,7 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
         {Object.entries(CAMERAS).map(([key, camera]) => <option key={key} value={key}>{camera.label}</option>)}
       </select></label>
       <button className={`btn ${toolsOpen ? 'on' : ''}`} aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>View options</button>
-      <button className={`btn ${v.cutaway ? 'on' : ''}`} aria-pressed={v.cutaway} onClick={() => setView({ cutaway: !v.cutaway })}>Cutaway</button>
+      <button className={`btn ${v.cutaway && !v.explode ? 'on' : ''}`} aria-pressed={v.cutaway && !v.explode} onClick={() => setView({ cutaway: !v.cutaway || v.explode, explode: false })}>Cutaway</button>
       <button className="btn desktop-panel" aria-pressed={!L.collapsed} onClick={() => L.setCollapsed(!L.collapsed)}>Panel</button>
       <button className="btn fullscreen" aria-pressed={L.full} onClick={L.toggleFull}>{L.full ? 'Exit full screen' : 'Full screen'}</button>
       <div className={`view-options ${toolsOpen ? 'open' : ''}`}>
@@ -77,7 +77,7 @@ function Toolbar({ L }: { L: ReturnType<typeof useLayout> }) {
           try { window.localStorage.setItem('ecmo.look', look); } catch { /* storage unavailable */ }
           setView({ look });
         }}><option value="a">Clinical lab</option><option value="b">Dark studio</option><option value="c">Illustration</option></select></label>
-        <button className={`btn ${v.explode ? 'on' : ''}`} aria-pressed={v.explode} onClick={() => setView({ explode: !v.explode })}>Exploded view</button>
+        <button className={`btn ${v.explode ? 'on' : ''}`} aria-pressed={v.explode} onClick={() => setView({ explode: !v.explode, cutaway: false })}>Exploded view</button>
         <button className={`btn ${v.labels ? 'on' : ''}`} aria-pressed={v.labels} onClick={() => setView({ labels: !v.labels })}>Labels</button>
       </div>
       <button className={`btn focus-button ${v.focus ? 'on' : ''}`} disabled={!v.selected} aria-pressed={v.focus} onClick={() => setView({ focus: !v.focus })}>Focus</button>

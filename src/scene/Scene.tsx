@@ -5,6 +5,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNo
 import { TIERS, initialTier, lowerTier, pixelRatio, setCurrentTier } from './quality.ts';
 import { setTransmissionEnabled } from './materials.tsx';
 import { findPart } from './focusMode.ts';
+import { explodedViewingAxis, getInspectionAssembly, reserveAssemblyTravel } from './inspection.ts';
 import { cameraInsets, fitCamera, viewportFov, type CameraPose } from './framing.ts';
 import workstationStill from '../../docs/screenshots/redesign/workstation-blender.jpg';
 import { Machine } from './Machine.tsx';
@@ -104,6 +105,7 @@ const CAMERA_PARTS: Record<string, string> = {
 function Rig() {
   const v = useView();
   const focusedPart = v.focus ? v.selected : null;
+  const inspecting = getInspectionAssembly(v.selected, v.camera, v.focus);
   const controls = useThree((state) => state.controls) as {
     target: THREE.Vector3;
     update: () => void;
@@ -136,11 +138,13 @@ function Rig() {
       : partId && findPart(scene, partId);
     const bounds = subject ? new THREE.Box3().setFromObject(subject) : new THREE.Box3();
     if (!bounds.isEmpty()) {
-      if (v.explode && (overview || partId === 'pump' || partId === 'oxygenator')) {
-        // Reserve room for the assembly animation before the moving groups reach their final positions.
-        bounds.expandByScalar(0.16);
+      if (v.explode && ((overview && !v.focus) || partId === inspecting)) {
+        reserveAssemblyTravel(bounds, inspecting);
       }
-      if (v.focus) {
+      if (v.explode && inspecting && partId === inspecting) {
+        view.target = bounds.getCenter(new THREE.Vector3());
+        view.pos = view.target.clone().add(explodedViewingAxis(inspecting));
+      } else if (v.focus) {
         view.target = bounds.getCenter(new THREE.Vector3());
         view.pos = camera.position.clone().sub(controls.target).add(view.target);
       } else if (overview) {
@@ -158,7 +162,7 @@ function Rig() {
       controls.update();
       goal.current = null;
     }
-  }, [v.camera, v.focus, focusedPart, v.explode, controls, camera, scene, width, height]);
+  }, [v.camera, v.focus, focusedPart, v.explode, inspecting, controls, camera, scene, width, height]);
   useFrame((_, dt) => {
     if (!goal.current || !controls) return;
     const weight = 1 - Math.exp(-6.4 * dt);

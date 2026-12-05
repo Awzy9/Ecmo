@@ -153,3 +153,9 @@ The efficient graphics tier renders 20 flow markers per limb with lower mesh tes
 The console face now uses a higher-contrast overview, larger pump and sweep touch controls, settings with explicit step sizes and a text-based severity order for alarms. The 3D control plane uses one logical target map across rendering tiers. Touch input repaints immediately on page changes, and a tap from the overview frames the console without opening the phone drawer.
 
 The [console display review](docs/screenshots/redesign/console-display-review.jpg) shows the three display pages with values from a simulator run and a Blender close-up. The initial close-up revealed that the housing covered the top edge. Moving the mount 26 mm forward cleared the header and touch controls in both the render and the GLB ray checks.
+
+### Pump and oxygenator inspection follow-up
+
+The Inspect panel can switch directly among Assembled, Cutaway and Exploded for the selected pump or oxygenator. The close-up views target a single assembly. Overview retains the whole-circuit tool. An exploded view uses an oblique camera and direction-specific bounds to keep displaced parts visible; the animation updates transforms using elapsed time.
+
+The [assembly review](docs/screenshots/redesign/assembly-inspection-blender.jpg) compares the two cutaways and explosions using the existing equipment meshes. The initial pump render hid part of the impeller behind the cover, so the exploded camera was moved farther around the side. The clearance/framing tests cover both assemblies in a narrow viewport.

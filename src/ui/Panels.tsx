@@ -1,3 +1,4 @@
+import { assemblyView, type Assembly, type AssemblyView } from '../scene/inspection.ts';
 import { useState, useEffect, useRef } from 'react';
 import { Graphs } from './Graphs.tsx';
 import { useSim, useSimVersion, useView, setView } from '../sim/context.tsx';
@@ -121,6 +122,26 @@ function FaultTab() {
   );
 }
 
+const ASSEMBLY_VIEWS: { id: AssemblyView; label: string }[] = [
+  { id: 'assembled', label: 'Assembled' }, { id: 'cutaway', label: 'Cutaway' }, { id: 'exploded', label: 'Exploded' },
+];
+
+function AssemblyControls({ assembly }: { assembly: Assembly }) {
+  const { cutaway, explode } = useView();
+  const mode = assemblyView(assembly, assembly, cutaway, explode);
+  const notes = assembly === 'pump'
+    ? { assembled: 'Follow the inlet into the clear cover and find the outlet on its rim.', cutaway: 'The near wall is cut away to show the complete impeller and its vanes.', exploded: 'The drive, impeller and clear cover are separated along the pump shaft.' }
+    : { assembled: 'Find the blood ports, gas ports and water connections on the oxygenator.', cutaway: 'The near wall and caps are cut away to expose the fibres and central heat-exchanger core.', exploded: 'The end caps and potting pull back while the clear housing moves forward, leaving the fibre pack visible.' };
+  return <section aria-label="Assembly views">
+    <div className="tour-actions" role="group" aria-label="3D assembly view">
+      {ASSEMBLY_VIEWS.map(({ id, label }) => <button key={id} className="btn" type="button"
+        aria-pressed={mode === id}
+        onClick={() => setView({ camera: assembly, focus: true, cutaway: id === 'cutaway', explode: id === 'exploded' })}>{label}</button>)}
+    </div>
+    <p className="note">{notes[mode]}</p>
+  </section>;
+}
+
 function InspectTab() {
   const sim = useSim(); useSimVersion(); const v = useView(); const info = v.selected ? INFO[v.selected] : null;
   const picker = <label className="part-picker">Component<select className="sel" value={v.selected ?? ''} onChange={(event) => {
@@ -138,6 +159,7 @@ function InspectTab() {
       <p>{info.function}</p>
       {info.live(sim.latest, ctl).length > 0 && (<><h3>Live values</h3><KV rows={info.live(sim.latest, ctl)} /></>)}
       <h3>Internals</h3><p>{info.internals}</p>
+      {(v.selected === 'pump' || v.selected === 'oxygenator') && <AssemblyControls assembly={v.selected} />}
       {info.equations.length > 0 && (<><h3>Equations</h3>{info.equations.map((e) => <code className="eq" key={e.id + e.text}><b>{e.id}</b> {e.text}</code>)}</>)}
       <h3>Relationships</h3><p>{info.relations}</p>
       <h3>Limitations</h3><p>{info.limitations}</p>

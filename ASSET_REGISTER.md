@@ -93,3 +93,7 @@ ELSO’s console equipment register and the apparatus photographs in Condello et
 ### Touchscreen clearance follow-up
 
 The console touchscreen mount sits 26 mm farther forward on the existing housing. The GLB enclosure and bezel geometries and the screen aspect ratio are preserved. Ray checks use the exported enclosure and bezel to confirm that the header and each control centre are visible from the console preset and a second close-up angle.
+
+### Pump and oxygenator inspection views
+
+The pump cutaway sections the clear cover and retains the complete impeller. The oxygenator cutaway sections the shell, caps, potting and central core to reveal the illustrative fibre pack. In exploded view, parts use the existing travel offsets and are shown whole. These are visual separations of the exported equipment assets. No circuit geometry, physical dimensions or model coefficients depend on inspection state.

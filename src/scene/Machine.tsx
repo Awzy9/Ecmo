@@ -11,6 +11,7 @@ import { Glb, GlbInstances } from './Glb.tsx';
 import { useSim, useView, setView, getView } from '../sim/context.tsx';
 import { useMaterials, type Mats } from './materials.tsx';
 import { applyFocus } from './focusMode.ts';
+import { assemblyView, getInspectionAssembly, INSPECTION_TRAVEL, type AssemblyView } from './inspection.ts';
 import { FIBRES_BY_TIER, getTier, subscribeTier } from './quality.ts';
 import { drawScreen, touchHitUv, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_MOUNT, type Page } from './touchscreen.ts';
 import { applyTouchAction } from '../sim/machineKeys.ts';
@@ -22,10 +23,6 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const COARSE_POINTER = (() => { try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; } })();
 const lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
 
-/** Clone of the clear-plastic material that is clipped by `plane` when cutaway is on. */
-function useClear(mats: Mats, plane: THREE.Plane, cutaway: boolean) {
-  return useMemo(() => { const m = mats.clear.clone(); m.side = THREE.DoubleSide; m.clippingPlanes = cutaway ? [plane] : null; m.clipShadows = true; m.needsUpdate = true; return m; }, [mats, plane, cutaway]);
-}
 // ------------------------------------------------------------------ selectable wrapper
 function Part({ id, position, children, rotation }: { id: string; position?: [number, number, number]; rotation?: [number, number, number]; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null!);
@@ -127,23 +124,25 @@ function Clamp({ id, at, tangent, closed, onToggle, mats }: { id: string; at: TH
 }
 
 // ------------------------------------------------------------------ pump head (magnetically coupled centrifugal, generic; authored in Blender)
-function PumpHead({ pos, mats, explode, cut, cutaway }: { pos: [number, number, number]; mats: Mats; explode: number; cut: THREE.Plane; cutaway: boolean }) {
+function PumpHead({ pos, mats, view, cut }: { pos: [number, number, number]; mats: Mats; view: AssemblyView; cut: THREE.Plane }) {
   const sim = useSim();
   const imp = useRef<THREE.Group>(null!), cover = useRef<THREE.Group>(null!), impW = useRef<THREE.Group>(null!), rotor = useRef<THREE.Group>(null!);
   const angle = useRef(0);
   useFrame((_, dt) => {
     if (!sim.paused) angle.current += (sim.latest.rpmActual / 60) * Math.PI * 2 * VIS_RPM * dt;
     imp.current.rotation.y = angle.current; rotor.current.rotation.y = angle.current;
-    cover.current.position.y = lerp(cover.current.position.y, explode * 0.13, 0.12);
-    impW.current.position.y = lerp(impW.current.position.y, explode * 0.065, 0.12);
-    rotor.current.position.y = lerp(rotor.current.position.y, -explode * 0.03, 0.12);
+    const travel = INSPECTION_TRAVEL.pump;
+    const exploded = view === 'exploded';
+    cover.current.position.y = THREE.MathUtils.damp(cover.current.position.y, exploded ? travel.cover : 0, 8, dt);
+    impW.current.position.y = THREE.MathUtils.damp(impW.current.position.y, exploded ? travel.impeller : 0, 8, dt);
+    rotor.current.position.y = THREE.MathUtils.damp(rotor.current.position.y, exploded ? travel.drive : 0, 8, dt);
   });
-  const clip = cutaway ? cut : null;
+  const clip = view === 'cutaway' ? cut : null;
   return (
     <Part id="pump" position={pos}>
       <group rotation={[Math.PI / 2, 0, 0]}>
         <group ref={rotor}><Glb file="pump_base" mats={mats} /></group>
-        <group ref={impW}><group ref={imp}><Glb file="impeller" mats={mats} clip={clip} /></group></group>
+        <group ref={impW}><group ref={imp}><Glb file="impeller" mats={mats} /></group></group>
         <group ref={cover}><Glb file="pump_cover" mats={mats} clip={clip} /></group>
       </group>
     </Part>
@@ -152,10 +151,12 @@ function PumpHead({ pos, mats, explode, cut, cutaway }: { pos: [number, number, 
 
 // ------------------------------------------------------------------ oxygenator (hollow-fibre membrane with integrated heat exchanger; authored in Blender)
 const FIBRE_RINGS = 9, FIBRES = 1500;
-function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number, number]; mats: Mats; explode: number; cut: THREE.Plane; cutaway: boolean }) {
+function Oxygenator({ pos, mats, view, cut }: { pos: [number, number, number]; mats: Mats; view: AssemblyView; cut: THREE.Plane }) {
   const refs = { housing: useRef<THREE.Group>(null!), top: useRef<THREE.Group>(null!), bot: useRef<THREE.Group>(null!), potT: useRef<THREE.Group>(null!), potB: useRef<THREE.Group>(null!), bundle: useRef<THREE.Group>(null!) };
-  const clip = cutaway ? cut : null;
+  const clip = view === 'cutaway' ? cut : null;
+  const sleeve = useRef<THREE.Mesh>(null!);
   const fibre = useMemo(() => { const m = mats.potting.clone() as THREE.MeshStandardMaterial; m.color.set('#e8d5a8'); m.roughness = 0.55; m.side = THREE.DoubleSide; if (clip) { m.clippingPlanes = [clip]; m.clipShadows = true; } return m; }, [mats, clip]);
+  useEffect(() => () => fibre.dispose(), [fibre]);
   // A textured sleeve represents the packed bundle at normal viewing distance.
   const bundleMap = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -186,18 +187,27 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
     }
     inst.current.count = n; inst.current.instanceMatrix.needsUpdate = true;
   }, [nFibres]);
-  useFrame(() => {
-    const e = explode, L = 0.12;
-    refs.housing.current.position.z = lerp(refs.housing.current.position.z, e * 0.16, L);
-    refs.top.current.position.y = lerp(refs.top.current.position.y, e * 0.12, L); refs.bot.current.position.y = lerp(refs.bot.current.position.y, -e * 0.12, L);
-    refs.potT.current.position.y = lerp(refs.potT.current.position.y, e * 0.055, L); refs.potB.current.position.y = lerp(refs.potB.current.position.y, -e * 0.055, L);
+  useFrame((_, dt) => {
+    const travel = INSPECTION_TRAVEL.oxygenator;
+    const exploded = view === 'exploded';
+    const move = (position: THREE.Vector3, axis: 'y' | 'z', rest: number, offset: number) => {
+      position[axis] = THREE.MathUtils.damp(position[axis], rest + (exploded ? offset : 0), 8, dt);
+    };
+    move(refs.housing.current.position, 'z', 0, travel.shell);
+    move(refs.top.current.position, 'y', 0.1, travel.endCap);
+    move(refs.bot.current.position, 'y', -0.1, -travel.endCap);
+    move(refs.potT.current.position, 'y', 0.0885, travel.potting);
+    move(refs.potB.current.position, 'y', -0.1025, -travel.potting);
+    const exposeFibres = view !== 'assembled' || refs.housing.current.position.z > 0.003;
+    inst.current.visible = exposeFibres;
+    sleeve.current.visible = !exposeFibres;
   });
   return (
     <Part id="oxygenator" position={pos}>
       <group ref={refs.housing}><Glb file="oxy_shell" mats={mats} clip={clip} /></group>
       <group ref={refs.bundle}>
-        <instancedMesh ref={inst} args={[undefined, undefined, FIBRES]} material={fibre} frustumCulled={false} visible={cutaway || explode > 0.02}><cylinderGeometry args={[0.00048, 0.00048, 0.178, 6, 1]} /></instancedMesh>
-        <mesh visible={!cutaway && explode <= 0.02}>
+        <instancedMesh ref={inst} args={[undefined, undefined, FIBRES]} material={fibre} frustumCulled={false} visible={false}><cylinderGeometry args={[0.00048, 0.00048, 0.178, 6, 1]} /></instancedMesh>
+        <mesh ref={sleeve}>
           <cylinderGeometry args={[0.039, 0.039, 0.176, 36, 1, true]} />
           <meshStandardMaterial map={bundleMap} roughness={0.62} side={THREE.DoubleSide} />
         </mesh>
@@ -205,8 +215,8 @@ function Oxygenator({ pos, mats, explode, cut, cutaway }: { pos: [number, number
       </group>
       <group ref={refs.potT} position={[0, 0.0885, 0]}><Glb file="potting" mats={mats} clip={clip} /></group>
       <group ref={refs.potB} position={[0, -0.1025, 0]}><Glb file="potting" mats={mats} clip={clip} /></group>
-      <group ref={refs.top} position={[0, 0.1, 0]}><Glb file="oxy_cap_top" mats={mats} /></group>
-      <group ref={refs.bot} position={[0, -0.1, 0]}><Glb file="oxy_cap_bottom" mats={mats} /></group>
+      <group ref={refs.top} position={[0, 0.1, 0]}><Glb file="oxy_cap_top" mats={mats} clip={clip} /></group>
+      <group ref={refs.bot} position={[0, -0.1, 0]}><Glb file="oxy_cap_bottom" mats={mats} clip={clip} /></group>
     </Part>
   );
 }
@@ -342,8 +352,9 @@ function Vessel({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
 export function Machine() {
   const mats = useMaterials(); const sim = useSim(); const v = useView();
   const tier = useSyncExternalStore(subscribeTier, getTier);
-  const explode = useRef(0), [ex, setEx] = useState(0);
-  useFrame(() => { explode.current = lerp(explode.current, getView().explode ? 1 : 0, 0.08); const r = Math.round(explode.current * 100) / 100; if (r !== ex) setEx(r); });
+  const assembly = getInspectionAssembly(v.selected, v.camera, v.focus);
+  const pumpView = assemblyView('pump', assembly, v.cutaway, v.explode);
+  const oxygenatorView = assemblyView('oxygenator', assembly, v.cutaway, v.explode);
   const gl = useThree((s) => s.gl); useEffect(() => { gl.localClippingEnabled = true; }, [gl]);
   const oxPos: [number, number, number] = [0.42, 1.18, 0.12], pumpPos: [number, number, number] = [-0.02, 1.28, 0.1];
   const cutOx = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.12), []), cutPump = useMemo(() => new THREE.Plane(V3(0, 0, -1), 0.125), []);
@@ -362,13 +373,13 @@ export function Machine() {
   const blood = (lines: Array<'pre' | 'post'>) => () => { const o = sim.latest; const s = lines[0] === 'pre' ? o.preOx.so2 : o.postOx.so2; return s ?? 0.7; };
   const root = useRef<THREE.Group>(null!);
   const focusId = v.focus ? v.selected : null;
-  useEffect(() => { applyFocus(root.current, focusId); }, [focusId, v.look, v.cutaway, ex > 0, tier]);
+  useEffect(() => { applyFocus(root.current, focusId); }, [focusId, v.look, pumpView, oxygenatorView, tier]);
   return (
     <group name="ecmo-workstation" ref={root}>
       <Part id="trolley"><Glb file="trolley" mats={mats} /></Part>
       <Console pos={[-0.35, 1.3, -0.06]} mats={mats} />
-      <PumpHead pos={pumpPos} mats={mats} explode={ex} cut={cutPump} cutaway={v.cutaway} />
-      <Oxygenator pos={oxPos} mats={mats} explode={ex} cut={cutOx} cutaway={v.cutaway} />
+      <PumpHead pos={pumpPos} mats={mats} view={pumpView} cut={cutPump} />
+      <Oxygenator pos={oxPos} mats={mats} view={oxygenatorView} cut={cutOx} />
       <Blender pos={[-0.35, 0.73, 0.04]} mats={mats} />
       <HeaterCooler pos={[0.75, 0.43, 0.0]} mats={mats} />
       <Vessel pos={[1.07, 0.96, 0.0]} mats={mats} />
