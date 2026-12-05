@@ -58,7 +58,7 @@ function Knob({ id, position, value, min, max, sens, onChange, mats, scale = 1, 
         onWheel={(e) => { e.stopPropagation(); onChange(clamp(value - Math.sign(e.deltaY) * sens * 30, min, max)); }}>
         <group ref={spin}><Glb file="knob" mats={mats} /></group>
       </group>
-      {label && <Html position={[0, -0.06 * scale, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">{label}</div></Html>}
+      {label && <Html position={[0, -0.06 * scale, 0.01]} center style={{ pointerEvents: 'none' }}><div className="tag">{label}</div></Html>}
     </Part>
   );
 }
@@ -217,7 +217,7 @@ function Console({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
       <Part id="ack" position={[0.17, -0.185, 0.15]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.steel}><cylinderGeometry args={[0.03, 0.03, 0.008, 40]} /></mesh>
         <mesh position={[0, 0, 0.012]} rotation={[Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); setView({ selected: 'ack' }); sim.acknowledge(); }}><cylinderGeometry args={[0.022, 0.022, 0.018, 40]} /><meshPhysicalMaterial color="#f0a000" roughness={0.3} clearcoat={0.8} emissive="#a06000" emissiveIntensity={0.25} /></mesh>
-        <Html position={[0, -0.05, 0.01]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><div className="tag">ALARM ACK</div></Html>
+        <Html position={[0, -0.05, 0.01]} center style={{ pointerEvents: 'none' }}><div className="tag">ALARM ACK</div></Html>
       </Part>
     </group>
   );
@@ -263,7 +263,7 @@ function Vessel({ pos, mats }: { pos: [number, number, number]; mats: Mats }) {
         <group ref={g}>
           <mesh><cylinderGeometry args={[0.052, 0.052, 0.5, 48, 1, true]} /><meshPhysicalMaterial color="#6f89c4" transparent opacity={0.35} roughness={0.35} transmission={0.5} thickness={0.01} side={THREE.DoubleSide} /></mesh>
         </group>
-        {useView().labels && <Html position={[0, 0.34, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Recirc. ${o.recirculationEffective == null ? '—' : fmt(100 * o.recirculationEffective, 0)} % · patency ${fmt(o.venousPatency, 2)}`} /></Html>}
+        {useView().labels && <Html position={[0, 0.34, 0]} center style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Recirc. ${o.recirculationEffective == null ? '—' : fmt(100 * o.recirculationEffective, 0)} % · patency ${fmt(o.venousPatency, 2)}`} /></Html>}
         <mesh position={[0, 0.27, 0]} material={mats.rubber}><cylinderGeometry args={[0.06, 0.06, 0.02, 32]} /></mesh>
         <mesh position={[0, -0.27, 0]} material={mats.rubber}><cylinderGeometry args={[0.06, 0.06, 0.02, 32]} /></mesh>
       </Part>
@@ -287,7 +287,7 @@ export function Machine() {
   const bar = (p: THREE.Vector3, id: string, lab: (o: typeof sim.latest) => string) => (
     <Part id={id} position={p.toArray() as [number, number, number]}>
       <group position={[0, 0, -0.03]} rotation={[Math.PI / 2, 0, 0]}><Glb file="transducer" mats={mats} /></group>
-      {v.labels && <Html position={[0, 0.055, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live fn={lab} sim={sim} /></Html>}
+      {v.labels && <Html position={[0, 0.055, 0]} center style={{ pointerEvents: 'none' }}><Live fn={lab} sim={sim} /></Html>}
     </Part>
   );
   const alignY = (t: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), t.clone().normalize());
@@ -320,7 +320,7 @@ export function Machine() {
       {bar(p1.p, 'sensor-p1', (o) => `P1 ${fmt(o.sensed.drainagePressure, 0)}`)}
       {bar(p2.p, 'sensor-p2', (o) => `P2 ${fmt(o.sensed.preOxPressure, 0)}`)}
       {bar(p3.p, 'sensor-p3', (o) => `P3 ${fmt(o.sensed.postOxPressure, 0)}`)}
-      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)} scale={PART_SCALE}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html position={[0, 0.06, 0]} center distanceFactor={1.0} style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
+      <Part id="flow-probe" position={fp.p.toArray() as [number, number, number]}><group quaternion={alignY(fp.t)} scale={PART_SCALE}><group rotation={[0, 0, -Math.PI / 2]}><Glb file="flow_probe" mats={mats} /></group></group>{v.labels && <Html position={[0, 0.06, 0]} center style={{ pointerEvents: 'none' }}><Live sim={sim} fn={(o) => `Q ${fmt(o.sensed.flowLpm, 2)} L/min`} /></Html>}</Part>
       <Part id="bubble" position={bd.p.toArray() as [number, number, number]}><group quaternion={alignY(bd.t)} scale={PART_SCALE}><Glb file="bubble_detector" mats={mats} /><BubbleLed mats={mats} /></group></Part>
       <Clamp id="clamp-drain" at={dClamp.p} tangent={dClamp.t} closed={ctl.clampDrain} onToggle={() => sim.setControls({ clampDrain: !sim.engine.getInputs().controls.clampDrain })} mats={mats} />
       <Clamp id="clamp-return" at={rClamp.p} tangent={rClamp.t} closed={ctl.clampReturn} onToggle={() => sim.setControls({ clampReturn: !sim.engine.getInputs().controls.clampReturn })} mats={mats} />
